@@ -25,7 +25,7 @@ PORTS_TOOL_DIR ?= $(GENODE_DIR)/tool/ports
 #
 # Utility to check if a python module is installed
 #
-check_python_module = $(if $(shell python -c "import $(1)" 2>&1),$(error Need to have python module '$(1)' installed.),)
+check_python_module = $(if $(shell python -c "import $(1)" > /dev/null 2>&1 || echo "false"),$(error Need to have python module '$(1)' installed.),)
 
 default:
 
