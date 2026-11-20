@@ -4,7 +4,7 @@ DOWNLOADS := nova.git
 
 # r10 branch
 URL(nova) := https://github.com/alex-ab/NOVA.git
-REV(nova) := d79e9d14dc237808dd6169ded70e798753278a71
+REV(nova) := 677162debcd6b4ac2543b87d789b7c56b43c4e63
 DIR(nova) := src/kernel/nova
 
 PATCHES   := $(sort $(wildcard $(REP_DIR)/patches/*.patch))
