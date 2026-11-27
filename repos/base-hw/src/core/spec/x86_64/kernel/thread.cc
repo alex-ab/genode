@@ -77,6 +77,8 @@ void Core_thread::Tlb_invalidation::execute(Cpu &cpu)
 
 void Core_thread::Flush_and_stop_cpu::execute(Cpu &cpu)
 {
+	cpu.save_before_suspend();
+
 	if (--cpus_left == 0) {
 		/* last CPU triggers final ACPI suspend outside kernel lock */
 		cpu.suspend.typ_a = suspend.typ_a;
@@ -96,8 +98,6 @@ void Core_thread::Flush_and_stop_cpu::execute(Cpu &cpu)
 
 void Cpu::Halt_job::Halt_job::load()
 {
-	_cpu().save_before_suspend();
-
 	switch (_cpu().state()) {
 	case HALT:
 		while (true) {
@@ -163,6 +163,8 @@ Cpu_suspend_result Core_thread::_call_cpu_suspend(unsigned sleep_type)
 
 	_stop_cpu.construct(_cpu_pool.work_list(), cpu_count - 1,
 	                    Hw::Suspend_type { sleep_typ_a, sleep_typ_b });
+
+	_cpu().save_before_suspend();
 
 	/* single core CPU case */
 	if (cpu_count == 1) {
