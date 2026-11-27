@@ -160,6 +160,69 @@ if {false} {
 	close $fd
 }
 
+# example to amend rootfs with Xe firmware
+#
+# For the moment these manually steps are required:
+#
+# * add '/sbin/modprobe xe' in _init_rcs
+#
+# * add the following directives to pc_linux/target.inc:
+#
+#   LX_ENABLE        += MODULES
+#   LX_ENABLE_MODULE += DRM_XE
+#
+# * add the following commands to pc_linux/x86_64/target.mk:
+#
+#   $(VERBOSE)$(LX_DIR)/scripts/config --file $(PWD)/.config $(addprefix --module ,$(LX_ENABLE_MODULE))
+#
+#   $(VERBOSE)$(MAKE) $(LX_MK_ARGS) modules $(BUILD_OUTPUT_FILTER)
+#
+# * add the "magic" symlinks to [run_dir]/../../../bin/ (see below)
+#
+if {false} {
+	import_from_depot [depot_user]/raw/pc_display_firmware
+
+	exec tar -C [run_dir]/genode -xf [run_dir]/genode/pc_display_firmware.tar i915/xe2lpd_dmc.bin
+	exec tar -C [run_dir]/genode -xf [run_dir]/genode/pc_display_firmware.tar i915/xe3lpd_3002_dmc.bin
+	exec tar -C [run_dir]/genode -xf [run_dir]/genode/pc_display_firmware.tar i915/xe3lpd_dmc.bin
+	exec tar -C [run_dir]/genode -xf [run_dir]/genode/pc_display_firmware.tar i915/xe3p_lpd_dmc.bin
+	exec tar -C [run_dir]/genode -xf [run_dir]/genode/pc_display_firmware.tar xe/ptl_guc_70.bin
+	exec tar -C [run_dir]/genode -xf [run_dir]/genode/pc_display_firmware.tar xe/ptl_huc.bin
+
+	set fd [open $cpio_desc a]
+	puts $fd "dir  /lib          0755 0 0"
+
+	puts $fd "dir  /lib/firmware 0755 0 0"
+	puts $fd "dir  /lib/firmware/i915 0755 0 0"
+	puts $fd "dir  /lib/firmware/xe 0755 0 0"
+
+	puts $fd "dir  /lib/modules 0755 0 0"
+	puts $fd "dir  /lib/modules/6.18.19+ 0755 0 0"
+	puts $fd "dir  /lib/modules/6.18.19+/kernel 0755 0 0"
+	puts $fd "dir  /lib/modules/6.18.19+/kernel/drivers 0755 0 0"
+	puts $fd "dir  /lib/modules/6.18.19+/kernel/drivers/gpu 0755 0 0"
+	puts $fd "dir  /lib/modules/6.18.19+/kernel/drivers/gpu/drm 0755 0 0"
+	puts $fd "dir  /lib/modules/6.18.19+/kernel/drivers/gpu/drm/scheduler 0755 0 0"
+	puts $fd "dir  /lib/modules/6.18.19+/kernel/drivers/gpu/drm/xe 0755 0 0"
+
+	puts $fd "file /lib/firmware/i915/xe2lpd_dmc.bin      [run_dir]/genode/i915/xe2lpd_dmc.bin 0755 0 0"
+	puts $fd "file /lib/firmware/i915/xe3lpd_3002_dmc.bin [run_dir]/genode/i915/xe3lpd_3002_dmc.bin 0755 0 0"
+	puts $fd "file /lib/firmware/i915/xe3lpd_dmc.bin      [run_dir]/genode/i915/xe3lpd_dmc.bin 0755 0 0"
+	puts $fd "file /lib/firmware/i915/xe3p_lpd_dmc.bin    [run_dir]/genode/i915/xe3p_lpd_dmc.bin 0755 0 0"
+	puts $fd "file /lib/firmware/xe/ptl_guc_70.bin        [run_dir]/genode/xe/ptl_guc_70.bin 0755 0 0"
+	puts $fd "file /lib/firmware/xe/ptl_huc.bin           [run_dir]/genode/xe/ptl_huc.bin 0755 0 0"
+
+	# XXX magically available in bin/modules…
+	puts $fd "file /lib/modules/6.18.19+/kernel/drivers/gpu/drm/drm_exec.ko            [run_dir]/../../../bin/modules/drm_exec.ko 0755 0 0"
+	puts $fd "file /lib/modules/6.18.19+/kernel/drivers/gpu/drm/drm_gpusvm_helper.ko   [run_dir]/../../../bin/modules/drm_gpusvm_helper.ko 0755 0 0"
+	puts $fd "file /lib/modules/6.18.19+/kernel/drivers/gpu/drm/drm_gpuvm.ko           [run_dir]/../../../bin/modules/drm_gpuvm.ko 0755 0 0"
+	puts $fd "file /lib/modules/6.18.19+/kernel/drivers/gpu/drm/drm_suballoc_helper.ko [run_dir]/../../../bin/modules/drm_suballoc_helper.ko 0755 0 0"
+	puts $fd "file /lib/modules/6.18.19+/kernel/drivers/gpu/drm/drm_ttm_helper.ko      [run_dir]/../../../bin/modules/drm_ttm_helper.ko 0755 0 0"
+	puts $fd "file /lib/modules/6.18.19+/kernel/drivers/gpu/drm/scheduler/gpu-sched.ko [run_dir]/../../../bin/modules/scheduler/gpu-sched.ko 0755 0 0"
+	puts $fd "file /lib/modules/6.18.19+/kernel/drivers/gpu/drm/xe/xe.ko               [run_dir]/../../../bin/modules/xe/xe.ko 0755 0 0"
+	close $fd
+}
+
 set boot_script [_boot_script]
 
 
