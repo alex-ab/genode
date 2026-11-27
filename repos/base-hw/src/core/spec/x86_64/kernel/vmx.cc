@@ -915,16 +915,14 @@ void Vmcs::save_host_msrs()
 
 void Vmcs::release()
 {
-	if (current_vmcs[_cpu_id] == nullptr)
-		return;
-
 	vmclear(vcpu_state.vmc_phys_addr() + PAGE_SIZE);
 
 	/*
-	 * vmclear invalidates the current VMCS pointer (if it is the same)
+	 * vmclear invalidates the VMCS pointer
 	 * make sure to reflect this in our shadow state
 	 */
-	current_vmcs[_cpu_id] = nullptr;
+	if (current_vmcs[_cpu_id] == this)
+		current_vmcs[_cpu_id] = nullptr;
 }
 
 
