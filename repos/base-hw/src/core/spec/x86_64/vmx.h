@@ -134,6 +134,10 @@ struct Board::Vmcs : public Board::Virt_interface
 
 	Genode::size_t _cpu_id { };
 
+	enum class State {
+		CREATED, INITIALIZED
+	} _state { State::CREATED };
+
 	addr_t msr_phys_addr(Msr_store_area *msr_ptr);
 
 	/*

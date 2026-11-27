@@ -42,12 +42,17 @@ namespace Board {
 	static constexpr size_t MAX_PD_COUNT = 4096; /* 12-bits in CR3 */
 
 	class Cpu;
+	struct Vcpu_context;
 }
 
 
 class Board::Cpu : public Hw::X86_64_cpu
 {
 	protected:
+
+		friend class Vcpu_context;
+
+		List<List_element<Vcpu_context>> _vcpu_context_list { };
 
 		Id const _id;
 

@@ -432,6 +432,9 @@ void Cpu::print(Output &output) const
 
 void Cpu::save_before_suspend()
 {
+	for (auto *le = _vcpu_context_list.first(); le; le = le->next())
+		le->object()->virt.release();
+
 	tsc = rdtsc();
 }
 

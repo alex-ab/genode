@@ -374,6 +374,8 @@ void Vmcs::initialize(Board::Cpu &c, addr_t page_table_phys)
 	 */
 	write(E_HOST_RSP, cpu.stack_start() - Hw::Mm::KERNEL_STACK_ERRCODE_OFFSET);
 	write(E_HOST_RIP, reinterpret_cast<uint64_t>(&kernel_entry_push_trap));
+
+	_state = State::INITIALIZED;
 }
 
 
@@ -915,6 +917,9 @@ void Vmcs::save_host_msrs()
 
 void Vmcs::release()
 {
+	if (_state != State::INITIALIZED)
+		return;
+
 	vmclear(vcpu_state.vmc_phys_addr() + PAGE_SIZE);
 
 	/*

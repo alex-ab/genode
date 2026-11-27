@@ -92,10 +92,14 @@ struct Board::Vcpu_context
 
 	using Id = Genode::Attempt<addr_t, Genode::Bit_array_base::Error>;
 
+	Cpu &cpu;
+	Genode::List_element<Vcpu_context> cpu_list_element { this };
+
 	Vcpu_context(Id id, Vcpu_state &vcpu_data, Cpu &cpu);
 
 	~Vcpu_context()
 	{
+		cpu._vcpu_context_list.remove(&cpu_list_element);
 		virt.release();
 	}
 

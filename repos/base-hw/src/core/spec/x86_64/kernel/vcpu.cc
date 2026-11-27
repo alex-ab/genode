@@ -290,9 +290,11 @@ Board::Vcpu_context::detect_virtualization(Vcpu_state &state, Id &id)
 
 Board::Vcpu_context::Vcpu_context(Id id, Board::Vcpu_state &state, Cpu &cpu)
 :
+	cpu(cpu),
 	regs(true, cpu),
 	virt(detect_virtualization(state, id))
 {
+	cpu._vcpu_context_list.insert(&cpu_list_element);
 	regs->trapno = TRAP_VMEXIT;
 }
 
