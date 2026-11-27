@@ -41,5 +41,6 @@ _/src/vfs_lwip
 _/src/vfs_pipe
 _/src/vfs_rump
 _/src/vfs_ttf
+_/src/vfs_xoroshiro
 _/src/vim
 _/src/zlib
