@@ -13,6 +13,7 @@
  */
 
 #include <base/heap.h>
+#include <base/registry.h>
 #include <base/tslab.h>
 #include <util/reconstructible.h>
 #include <util/list_model.h>
@@ -22,129 +23,6 @@
 #include <genode_c_api/usb_client.h>
 
 using namespace Genode;
-
-/*
- * We use a stripped down version of the Id_space here without a mutex,
- * because we need to re-enter the space when different cooperatively
- * scheduled user-tasks block inside the insertion of new device-requests
- * and the handling of URBs.
- */
-template <typename T>
-class Id_space : public Noncopyable
-{
-	public:
-
-		struct Id
-		{
-			unsigned long value;
-
-			bool operator == (Id const &other) const { return value == other.value; }
-
-			void print(Output &out) const { Genode::print(out, value); }
-		};
-
-		class Element : public Avl_node<Element>
-		{
-			private:
-
-				T        &_obj;
-				Id_space &_space;
-				Id        _id { 0 };
-
-				friend class Id_space;
-
-				Element *_lookup(Id id)
-				{
-					if (id.value == _id.value) return this;
-
-					Element *e = Avl_node<Element>::child(id.value > _id.value);
-
-					return e ? e->_lookup(id) : 0;
-				}
-
-				template <typename ARG>
-				void _for_each(auto const &fn) const
-				{
-					if (Avl_node<Element>::child(Avl_node_base::LEFT))
-						Avl_node<Element>::child(Avl_node_base::LEFT)->template _for_each<ARG>(fn);
-
-					fn(static_cast<ARG &>(_obj));
-
-					if (Avl_node<Element>::child(Avl_node_base::RIGHT))
-						Avl_node<Element>::child(Avl_node_base::RIGHT)->template _for_each<ARG>(fn);
-				}
-
-			public:
-
-				Element(T &obj, Id_space &space)
-				:
-					_obj(obj), _space(space)
-				{
-					_id = space._unused_id();
-					_space._elements.insert(this);
-				}
-
-				~Element()
-				{
-					_space._elements.remove(this);
-				}
-
-				bool higher(Element *other) { return other->_id.value > _id.value; }
-
-				Id id() const { return _id; }
-		};
-
-	private:
- 
-		Avl_tree<Element> _elements { };
-		unsigned long     _cnt = 0;
-
-		Id _unused_id()
-		{
-			unsigned long _attempts = 0;
-			for (; _attempts < ~0UL; _attempts++, _cnt++) {
-
-				Id const id { _cnt };
-
-				/* another attempt if is already in use */
-				if (_elements.first() && _elements.first()->_lookup(id))
-					continue;
-
-				return id;
-			}
-			/*
-			 * The number of IDs exhausts the number of unsigned long values.
-			 * In this hypothetical case, accept ID ambiguities.
-			 */
-			return { ~0UL };
-		}
-
-	public:
-
-		template <typename ARG>
-		void for_each(auto const &fn) const
-		{
-			if (_elements.first())
-				_elements.first()->template _for_each<ARG>(fn);
-		}
-
-		template <typename ARG, typename FN>
-		auto apply(Id id, FN const &fn, auto const &missing_fn)
-		-> typename Trait::Functor<decltype(&FN::operator())>::Return_type
-		{
-			if (_elements.first())
-				if (Element *e = _elements.first()->_lookup(id))
-					return fn(static_cast<ARG &>(e->_obj));
-
-			return missing_fn();
-		}
-
-		~Id_space()
-		{
-			if (_elements.first())
-				error("ID space not empty at destruction time");
-		}
-};
 
 
 struct Device;
@@ -169,7 +47,7 @@ struct Endpoint : List_model<Endpoint>::Element
 };
 
 
-class Interface : ::Id_space<::Interface>::Element
+class Interface : Registry<::Interface>::Element
 {
 	public:
 
@@ -364,7 +242,7 @@ class Interface : ::Id_space<::Interface>::Element
 };
 
 
-class Device
+class Device : private Registry<Device>::Element
 {
 	public:
 
@@ -413,18 +291,18 @@ class Device
 
 	private:
 
-		Name                        const _name;
-		Speed                       const _speed;
-		::Id_space<Device>::Element const _elem;
-		Usb::Connection                  &_usb;
-		Env::Local_rm                    &_rm;
-		Allocator                        &_alloc;
-		Constructible<Usb::Device>        _device {};
-		Signal_context_capability         _sigh_cap;
-		void                             *_driver_data { nullptr };
-		Tslab<Urb, 4096>                  _slab;
+		Name                      const _name;
+		Speed                     const _speed;
+		Id_space<Device>::Element const _elem;
+		Usb::Connection                &_usb;
+		Env::Local_rm                  &_rm;
+		Allocator                      &_alloc;
+		Constructible<Usb::Device>      _device {};
+		Signal_context_capability       _sigh_cap;
+		void                           *_driver_data { nullptr };
+		Tslab<Urb, 4096>                _slab;
 
-		::Id_space<::Interface> _space {};
+		Registry<::Interface> _registry {};
 		List_model<::Interface::Element> _iface_model {};
 		Reconstructible<Element> _list_model_elem { *this };
 
@@ -455,7 +333,7 @@ class Device
 				complete(opaque_data, r);
 			};
 
-			_space.for_each<::Interface>([&] (auto &iface) {
+			_registry.for_each([&] (auto &iface) {
 				iface.delete_all_urbs(iface_complete); });
 		}
 
@@ -463,14 +341,16 @@ class Device
 
 		unsigned long urbs_in_flight = 0;
 
-		Device(Name                     &name,
+		Device(Registry<Device>         &registry,
+		       Name                     &name,
 		       Speed                    &speed,
 		       Usb::Connection          &usb,
 		       Allocator                &alloc,
 		       Env::Local_rm            &rm,
-		       ::Id_space<Device>       &space,
+		       Id_space<Device>         &space,
 		       Signal_context_capability cap)
 		:
+			Registry<Device>::Element(registry, *this),
 			_name(name),
 			_speed(speed),
 			_elem(*this, space),
@@ -483,7 +363,7 @@ class Device
 
 		~Device()
 		{
-			_space.for_each<::Interface>([&] (auto &iface) {
+			_registry.for_each([&] (auto &iface) {
 				destroy(_alloc, &iface); });
 		}
 
@@ -587,7 +467,7 @@ class Device
 				complete(opaque_data, r);
 			};
 
-			_space.for_each<::Interface>([&] (auto &iface) {
+			_registry.for_each([&] (auto &iface) {
 				iface.update(out, in, out_isoc, in_isoc, iface_complete); });
 
 			if (!_list_model_elem.constructed()) {
@@ -639,8 +519,10 @@ class Device
 		template <typename FN>
 		void with_active_interfaces(FN const &fn)
 		{
-			_space.for_each<::Interface>([&] (auto &iface) {
-				if (iface.active()) fn(iface); });
+			_iface_model.for_each([&] (auto &elem) {
+				auto &iface = elem.interface;
+				if (iface.active()) fn(iface);
+			});
 		}
 };
 
@@ -651,7 +533,8 @@ struct Session
 	Allocator                &_alloc;
 	Signal_context_capability _handler_cap;
 	Usb::Connection           _usb { _env, _env.ep() };
-	::Id_space<Device>        _space {};
+	Id_space<Device>          _space {};
+	Registry<Device>          _registry {};
 
 	List_model<Device::Element> _device_model {};
 
@@ -666,8 +549,12 @@ struct Session
 
 	~Session()
 	{
-		_space.for_each<Device>([&] (auto &dev) {
-			destroy(_alloc, &dev); });
+		auto cleanup = [&] {
+			return _space.apply_any<Device>([&] (auto &dev) {
+				destroy(_alloc, &dev); });
+		};
+
+		while (cleanup()) ;
 	}
 
 	void update_model()
@@ -683,8 +570,8 @@ struct Session
 					Device::Speed speed =
 						node.attribute_value("speed", Device::Speed());
 					Device &dev = *new (_alloc)
-						Device(name, speed, _usb, _alloc, _env.rm(),
-						       _space, _handler_cap);
+						Device(_registry, name, speed, _usb, _alloc,
+						       _env.rm(), _space, _handler_cap);
 					return *dev._list_model_elem;
 				},
 
@@ -716,22 +603,33 @@ struct Session
 	void update(genode_usb_client_dev_add_t add,
 	            genode_usb_client_dev_del_t del)
 	{
-		_space.for_each<Device>([&] (Device &dev) {
+		Device *dev_add, *dev_del;
 
-			/* add new devices */
-			if (!dev.driver_data() && !dev._device.constructed()) {
+		do {
+			dev_add = nullptr;
+			dev_del = nullptr;
+
+			_space.for_each<Device>([&] (Device &dev) {
+				if (!dev.driver_data() && !dev._device.constructed())
+					dev_add = &dev;
+				else
+					if (!dev._list_model_elem.constructed() &&
+					    !dev.urbs_in_flight)
+						dev_del = &dev;
+			});
+
+			if (dev_add) {
+				auto &dev = *dev_add;
 				dev.acquire();
 				dev.driver_data(add(dev.handle(), dev.name().string(), dev.speed()));
 			}
 
-			/* delete devices marked as removed  */
-			if (!dev._list_model_elem.constructed() &&
-			    !dev.urbs_in_flight) {
+			if (dev_del) {
+				auto &dev = *dev_del;
 				if (dev.driver_data()) del(dev.handle(), dev.driver_data());
 				destroy(_alloc, &dev);
-				return;
 			}
-		});
+		} while(dev_add || dev_del);
 	}
 };
 
@@ -756,7 +654,7 @@ void ::Interface::with_session(auto const &fn)
 
 ::Interface::Interface(Device &device, Node const &n, Allocator &alloc)
 :
-	::Id_space<::Interface>::Element(*this, device._space),
+	Registry<::Interface>::Element(device._registry, *this),
 	_device(device),
 	_number(n.attribute_value<uint8_t>("number", 0xff)),
 	_alt_setting(n.attribute_value<uint8_t>("alt_setting", 0xff)),
@@ -772,14 +670,10 @@ bool Device::Urb::set_interface() const
 }
 
 
-void Device::set_interface(uint16_t index, uint16_t value)
+void Device::set_interface(uint16_t i, uint16_t value)
 {
-	_space.for_each<::Interface>([&] (auto &iface) {
-
-		if (iface.number() != index)
-			return;
-		iface.active(iface.alt_setting() == value);
-	});
+	_registry.for_each([&] (auto &iface) {
+		if (iface.number() == i) iface.active(iface.alt_setting() == value); });
 }
 
 
@@ -859,7 +753,7 @@ genode_usb_client_device_update(genode_usb_client_produce_out_t      out,
 		if (!_usb_session)
 			return;
 
-		_usb_session->_space.for_each<Device>([&] (Device &dev) {
+		_usb_session->_registry.for_each([&] (Device &dev) {
 			dev.update(out, in, out_isoc, in_isoc, complete); });
 	} catch(...) { }
 }
