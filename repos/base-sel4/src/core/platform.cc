@@ -479,6 +479,8 @@ void Core::Platform::_init_rom_modules()
 				mbi2_framebuffer const * boot_fb = reinterpret_cast<mbi2_framebuffer const *>(reinterpret_cast<addr_t>(element) + sizeof(*element));
 
 				g.node("boot", [&] {
+					g.attribute("efi", true); /* XXX - how to detect */
+
 					g.node("framebuffer", [&] {
 						g.attribute("phys",   String<32>(Hex(boot_fb->addr)));
 						g.attribute("width",  boot_fb->width);
