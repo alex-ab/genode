@@ -890,8 +890,7 @@ Core::Platform::Platform()
 					g.attribute("height", _cpus.height());
 				});
 				g.node("boot", [&] {
-					if (!boot_info.efi_boot && (boot_info.fb.type != 2 /* VGA_TEXT */))
-						return;
+					g.attribute("efi", boot_info.efi_boot);
 
 					g.node("framebuffer", [&] {
 						g.attribute("phys",   String<32>(Hex(boot_info.fb.addr)));
