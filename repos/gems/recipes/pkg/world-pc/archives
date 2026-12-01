@@ -7,3 +7,4 @@ _/pkg/mesa_gpu-intel
 _/pkg/bsd_audio
 _/pkg/pc_i2c_hid
 _/pkg/gdb_x86
+_/src/gcc_x86

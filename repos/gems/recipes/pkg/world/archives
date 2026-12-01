@@ -4,6 +4,7 @@ _/pkg/dbg_download
 _/pkg/dynamic_rom
 _/pkg/file_vault
 _/pkg/font
+_/pkg/lighttpd
 _/pkg/mesa_gears
 _/pkg/mesa_gpu-cpu
 _/pkg/motif_decorator
@@ -27,4 +28,9 @@ _/pkg/usb_webcam
 _/pkg/window_layouter
 _/pkg/wm
 _/pkg/video_bridge
+_/src/findutils
+_/src/gnumake
+_/src/gmp
+_/src/grep
+_/src/tcp_terminal
 _/src/vfs_oss
