@@ -1738,8 +1738,8 @@ be prepared. The following command prepares all of them at once:
 
 The ingredients of the boot image are defined by the _sculpt/default-pc.sculpt_
 file located in the _repos/gems/_ repository. The default set of software
-installable at runtime is subsumed by the 'pkg/sculpt_distribution' and
-'pkg/sculpt_distribution-pc' packages. You can find the depot recipes for
+installable at runtime is subsumed by the 'pkg/world' and
+'pkg/world-pc' packages. You can find the depot recipes for
 these packages at _repos/gems/recipes/pkg/_. You may want to create your
 version of these packages by changing the package provider from 'genodelabs'
 to '<YOU>' by adding the line
@@ -1759,14 +1759,14 @@ With these precautions taken, the execution of the _sculpt.run_ script - as
 described in Section [Building the boot image] - implicitly builds all required
 binary packages from source.
 
-The 'sculpt_distribution' and 'sculpt_distribution-pc' packages can be created
+The 'world' and 'world-pc' packages can be created
 independently of the _sculpt.run_ script by using the 'depot/create' tool
 manually.
 
 ! <GENODE-DIR>/tool/depot/create \
 !      UPDATE_VERSIONS=1 FORCE=1 REBUILD= \
-!      <YOU>/pkg/x86_64/sculpt_distribution \
-!      <YOU>/pkg/x86_64/sculpt_distribution-pc
+!      <YOU>/pkg/x86_64/world \
+!      <YOU>/pkg/x86_64/world-pc
 
 The 'FORCE=1' argument ensures that source archives are re-created and checked
 for the consistency with their versions. Whenever the source code of any
