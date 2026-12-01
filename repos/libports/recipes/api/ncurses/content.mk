@@ -1,6 +1,7 @@
-content: include lib/symbols/ncurses LICENSE
+content: include lib/symbols/ncurses LICENSE ncurses.pc
 
 PORT_DIR := $(call port_dir,$(REP_DIR)/ports/ncurses)
+VERSION  := $(shell sed -n "/VERSION.*=/s/.*= //p" $(REP_DIR)/ports/ncurses.port)
 
 include:
 	mkdir $@
@@ -13,3 +14,4 @@ lib/symbols/ncurses:
 LICENSE:
 	cp $(PORT_DIR)/src/lib/ncurses/README $@
 
+include $(GENODE_DIR)/repos/libports/recipes/api/pkgconfig.inc
