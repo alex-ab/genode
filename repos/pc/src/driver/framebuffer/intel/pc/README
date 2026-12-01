@@ -1,4 +1,4 @@
-This driver is for Intel i915 compatible graphic cards.
+This driver is for Intel i915 and Xe compatible graphic cards.
 
 Default behaviour
 ~~~~~~~~~~~~~~~~~
@@ -151,3 +151,16 @@ restricted via:
 
 Thereby, the driver will open a Genode capture session to the
 GUI multiplexer with this limited dimension.
+
+
+Displays connected via USB4 dock
+--------------------------------
+
+Run-time hot-plug detection of displays connected via an USB4 dock needs
+support from the USB4 controller in addition to the display driver. As a
+first step the USB4 driver is currently colocated within this display
+driver.
+
+Granting the intel_fb driver additional access to PCIe devices covered by
+the USB4 wildcard via the platform driver policy (see the platform driver
+documentation) engages the USB4 driver.

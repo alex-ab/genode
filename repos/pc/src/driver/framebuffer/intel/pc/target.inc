@@ -48,6 +48,10 @@ INC_DIR    += $(LX_SRC_DIR)/drivers/gpu/drm
 #
 CC_OPT_drivers/gpu/drm/xe/xe_module += -I$(LX_SRC_DIR)/drivers/gpu/drm/xe
 
+
+# needed for trace.h
+INC_DIR += $(LX_SRC_DIR)/drivers/thunderbolt
+
 #
 # The generated dummies file pulls in functions without header
 # includes so we force the inclusion of i915_drv explicitly for

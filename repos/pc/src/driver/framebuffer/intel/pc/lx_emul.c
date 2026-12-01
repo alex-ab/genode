@@ -377,3 +377,29 @@ void lx_emul_module_params(void)
 	       __func__, *force_probe_xe, *force_probe_i915);
 #endif
 }
+
+
+/* USB4 */
+
+void __iomem * pcim_iomap_region(struct pci_dev * pdev,int bar,const char * name)
+{
+    struct resource *res = &pdev->resource[bar];
+	return lx_emul_io_mem_map(res->start, resource_size(res), false);
+}
+
+
+/* NVMEM */
+
+#include <linux/gpio/consumer.h>
+
+void gpiod_put(struct gpio_desc * desc)
+{
+	/* ignore */
+}
+
+struct gpio_desc * __must_check
+gpiod_get_optional(struct device * dev, const char * con_id, enum gpiod_flags flags)
+{
+	lx_emul_trace(__func__);
+	return NULL;
+}

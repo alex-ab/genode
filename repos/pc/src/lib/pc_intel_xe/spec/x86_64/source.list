@@ -41,6 +41,7 @@ drivers/gpu/drm/i915/display/intel_dp_hdcp.c
 drivers/gpu/drm/i915/display/intel_dp_link_training.c
 drivers/gpu/drm/i915/display/intel_dp_mst.c
 drivers/gpu/drm/i915/display/intel_dp_test.c
+drivers/gpu/drm/i915/display/intel_dp_tunnel.c
 drivers/gpu/drm/i915/display/intel_dpll.c
 drivers/gpu/drm/i915/display/intel_dpll_mgr.c
 drivers/gpu/drm/i915/display/intel_dpt_common.c

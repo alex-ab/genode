@@ -697,6 +697,7 @@ drivers/gpu/drm/xe/xe_wait_user_fence.h
 drivers/gpu/drm/xe/xe_wopcm.h
 drivers/gpu/drm/xe/xe_wopcm_types.h
 drivers/i2c/i2c-core.h
+drivers/nvmem/internals.h
 include/acpi/button.h
 include/acpi/proc_cap_intel.h
 include/acpi/video.h
@@ -863,6 +864,7 @@ include/linux/pinctrl/machine.h
 include/linux/pinctrl/pinconf-generic.h
 include/linux/pinctrl/pinctrl-state.h
 include/linux/pinctrl/pinctrl.h
+include/linux/platform_data/x86/apple.h
 include/linux/pnp.h
 include/linux/proc_ns.h
 include/linux/pwm.h
@@ -871,6 +873,7 @@ include/linux/regmap.h
 include/linux/regulator/consumer.h
 include/linux/relay.h
 include/linux/sync_file.h
+include/linux/thunderbolt.h
 include/linux/vga_switcheroo.h
 include/linux/vgaarb.h
 include/media/cec-notifier.h

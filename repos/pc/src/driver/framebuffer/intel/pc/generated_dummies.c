@@ -2085,3 +2085,74 @@ struct folio * writeback_iter(struct address_space * mapping,struct writeback_co
 	lx_emul_trace_and_stop(__func__);
 }
 
+/* XXX regenerated later! */
+
+#include <crypto/utils.h>
+
+noinline unsigned long __crypto_memneq(const void * a,const void * b,size_t size)
+{
+	lx_emul_trace_and_stop(__func__);
+}
+
+
+#include <acpi/acpi_bus.h>
+
+struct acpi_device * acpi_find_child_by_adr(struct acpi_device * adev,acpi_bus_address adr)
+{
+	lx_emul_trace_and_stop(__func__);
+}
+
+
+#include <linux/acpi.h>
+
+struct device * acpi_get_first_physical_node(struct acpi_device * adev)
+{
+	lx_emul_trace_and_stop(__func__);
+}
+
+
+#include <linux/iommu.h>
+
+bool device_iommu_capable(struct device * dev,enum iommu_cap cap)
+{
+	lx_emul_trace_and_stop(__func__);
+}
+
+
+#include <crypto/sha2.h>
+
+void hmac_sha256_usingrawkey(const u8 * raw_key,size_t raw_key_len,const u8 * data,size_t data_len,u8 out[SHA256_DIGEST_SIZE])
+{
+	lx_emul_trace_and_stop(__func__);
+}
+
+
+#include <linux/acpi.h>
+
+u32 osc_sb_native_usb4_control;
+
+
+#include <linux/acpi.h>
+
+bool osc_sb_native_usb4_support_confirmed;
+
+
+#include <linux/pci.h>
+
+bool pci_device_is_present(struct pci_dev * pdev)
+{
+	lx_emul_trace_and_stop(__func__);
+}
+
+
+#include <linux/pci.h>
+
+u16 pci_find_ext_capability(struct pci_dev * dev,int cap)
+{
+	lx_emul_trace_and_stop(__func__);
+}
+
+
+#include <linux/platform_data/x86/apple.h>
+
+bool x86_apple_machine;

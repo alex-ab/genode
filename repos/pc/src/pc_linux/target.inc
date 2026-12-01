@@ -69,6 +69,10 @@ LX_ENABLE += USB_PCI USB_UHCI_HCD
 # Intel display driver
 LX_ENABLE += DRM DRM_I915 DRM_XE DRM_XE_DISPLAY
 
+# Required for thunderbolt dockingstations
+LX_ENABLE += USB4 NVMEM
+LX_ENABLE += DRM_DISPLAY_DP_TUNNEL DRM_I915_DP_TUNNEL DRM_XE_DP_TUNNEL
+
 # Required with Intel XE DISPLAY driver on Panther Lake notebook
 LX_ENABLE += PM
 

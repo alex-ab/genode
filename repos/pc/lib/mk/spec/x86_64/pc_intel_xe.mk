@@ -35,4 +35,6 @@ CC_C_OPT += -DCONFIG_DRM_XE_DISPLAY \
             -Ddrm_i915_private=xe_device \
             -DCONFIG_ARCH_FORCE_MAX_ORDER=14
 
+CC_C_OPT += -DCONFIG_DRM_XE_DP_TUNNEL
+
 LD_OPT += -Bsymbolic

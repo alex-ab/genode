@@ -1,7 +1,7 @@
 /*
  * \brief  Array defining order of Linux Kernel initcalls
  * \author Automatically generated file - do no edit
- * \date   2026-07-13
+ * \date   2026-12-01
  */
 
 #pragma once
@@ -41,6 +41,7 @@ static const char * lx_emul_initcall_order[] = {
 	"__initcall_pci_realloc_setup_params0",
 	"__initcall_e820__register_nvs_regions1",
 	"__initcall_reboot_init1",
+	"__initcall_init_lapic_sysfs1",
 	"__initcall_wq_sysfs_init1",
 	"__initcall_ksysfs_init1",
 	"__initcall_pm_init1",
@@ -135,6 +136,7 @@ static const char * lx_emul_initcall_order[] = {
 	"__initcall_power_supply_class_init4",
 	"__initcall_intel_tcc_init4",
 	"__initcall_efisubsys_init4",
+	"__initcall_nvmem_init4",
 	"__initcall_init_soundcore4",
 	"__initcall_alsa_sound_init4",
 	"__initcall_hda_bus_init4",
@@ -184,6 +186,7 @@ static const char * lx_emul_initcall_order[] = {
 	"__initcall_pnpacpi_init5",
 	"__initcall_chr_dev_init5",
 	"__initcall_firmware_class_init5",
+	"__initcall_map_properties5",
 	"__initcall_init_acpi_pm_clocksource5",
 	"__initcall_sysctl_core_init5",
 	"__initcall_eth_offload_init5",
@@ -194,6 +197,7 @@ static const char * lx_emul_initcall_order[] = {
 	"__initcall_populate_rootfsrootfs",
 	"__initcall_pci_iommu_initrootfs",
 	"__initcall_ir_dev_scope_initrootfs",
+	"__initcall_nhi_initrootfs",
 	"__initcall_rapl_pmu_init6",
 	"__initcall_amd_ibs_init6",
 	"__initcall_msr_init6",
@@ -243,7 +247,9 @@ static const char * lx_emul_initcall_order[] = {
 	"__initcall_percpu_counter_startup6",
 	"__initcall_mtl_pinctrl_driver_init6",
 	"__initcall_tgl_pinctrl_driver_init6",
+	"__initcall_pcie_portdrv_init6",
 	"__initcall_pci_proc_init6",
+	"__initcall_pci_hotplug_init6",
 	"__initcall_ged_driver_init6",
 	"__initcall_mrrm_init6",
 	"__initcall_acpi_ac_init6",
@@ -361,6 +367,7 @@ static const char * lx_emul_initcall_order[] = {
 	"__initcall_sock_diag_init6",
 	"__initcall_packet_init6",
 	"__initcall_kernel_do_mounts_initrd_sysctls_init7",
+	"__initcall_intel_epb_init7",
 	"__initcall_print_s5_reset_status_mmio7",
 	"__initcall_microcode_init7",
 	"__initcall_hpet_insert_resource7",

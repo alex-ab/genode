@@ -583,7 +583,7 @@ EXPORT_SYMBOL_GPL(power_group_name);
 
 void rpm_sysfs_remove(struct device *dev)
 {
-	lx_emul_trace_and_stop(__func__);
+	lx_emul_trace(__func__);
 }
 
 
@@ -622,7 +622,7 @@ void pci_resume_bus(struct pci_bus *bus)
 void pci_walk_bus(struct pci_bus *top, int (*cb)(struct pci_dev *, void *),
                   void *userdata)
 {
-	lx_emul_trace_and_stop(__func__);
+	lx_emul_trace(__func__);
 }
 
 

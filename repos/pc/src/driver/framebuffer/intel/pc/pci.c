@@ -122,10 +122,27 @@ int pci_read_config_dword(const struct pci_dev * dev, int where, u32 *val)
 		return 0;
 	case ASLS:
 		/*
+		 * VS_CAP_22 Thunderbolt NHI force power uses the same offset.
+		 * Writing is handled below, so returing ASLS value is fine.
+		 */
+
+		/*
 		 * we just use a physical address as token here,
 		 * hopefully it never crashes with other I/O memory addresses
 		 */
 		*val = OPREGION_PSEUDO_PHYS_ADDR;
+		return 0;
+	case 0xc8: /* VS_CAP_9 Thunderbolt NHI FW ready */
+		*val = 1u << 31;
+		return 0;
+	case 0xe0: /* VS_CAP_15 Thunderbolt NHI LTR */
+		*val = 0;
+		return 0;
+	case 0xe4: /* VS_CAP_16 Thunderbolt NHI LTR */
+		*val = 0;
+		return 0;
+	case 0xec: /* VS_CAP_18 Thunderbolt NHI TBT2PCIe */
+		*val = 1u;
 		return 0;
 	};
 
@@ -149,6 +166,15 @@ int pci_write_config_dword(const struct pci_dev * dev, int where, u32 val)
 	switch (where) {
 	case I965_IFPADDR:     /* intel host bridge flush page (lower) */
 	case I965_IFPADDR + 4: /* intel host bridge flush page (higher) */
+		/* just ignore */
+		return 0;
+	case 0xe0: /* VS_CAP_15 Thunderbolt NHI LTR */
+		/* just ignore */
+		return 0;
+	case 0xf0: /* VS_CAP_19 Thunderbolt NHI PCIe2TBT */
+		/* just ignore */
+		return 0;
+	case 0xfc: /* VS_CAP_22 Thunderbolt NHI force power */
 		/* just ignore */
 		return 0;
 	};
