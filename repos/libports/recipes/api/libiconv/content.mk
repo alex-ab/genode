@@ -14,13 +14,4 @@ LICENSE:
 
 VERSION := $(shell sed -n 's/VERSION.*:=[ ]*\(.*\)/\1/p' $(REP_DIR)/ports/libiconv.port)
 
-libiconv.pc:
-	echo "depot_api_dir=DEPOT_API_DIR" > $@
-	echo 'includedir=$${depot_api_dir}/include' >> $@
-	echo "" >> $@
-	echo "Name: libiconv" >> $@
-	echo "Description: Character set conversion library." >> $@
-	echo "Version: $(VERSION)" >> $@
-	echo "Libs: -l:libiconv.lib.so" >> $@
-	echo 'Cflags: -I$${includedir}' >> $@
-
+include $(GENODE_DIR)/repos/libports/recipes/api/pkgconfig.inc

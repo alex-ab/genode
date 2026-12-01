@@ -21,11 +21,4 @@ LICENSE:
 
 VERSION := $(shell sed -n 's/VERSION.*:=[ ]*\(.*\)/\1/p' $(REP_DIR)/ports/expat.port)
 
-expat.pc:
-	echo "depot_api_dir=DEPOT_API_DIR" > $@
-	echo 'includedir=$${depot_api_dir}/include' >> $@
-	echo "Name: expat" >> $@
-	echo "Description: expat XML parser" >> $@
-	echo "Version: $(VERSION)" >> $@
-	echo "Libs: -l:expat.lib.so" >> $@
-	echo 'Cflags: -I$${includedir}' >> $@
+include $(GENODE_DIR)/repos/libports/recipes/api/pkgconfig.inc

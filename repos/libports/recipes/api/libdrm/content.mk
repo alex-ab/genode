@@ -28,13 +28,6 @@ LICENSE:
 
 VERSION := $(shell sed -n 's/VERSION.*:=[ ]*\(.*\)/\1/p' $(REP_DIR)/ports/libdrm.port)
 
-libdrm.pc:
-	echo "depot_api_dir=DEPOT_API_DIR" > $@
-	echo 'includedir=$${depot_api_dir}/include' >> $@
-	echo "" >> $@
-	echo "Name: libdrm" >> $@
-	echo "Description: Userspace interface to kernel DRM services" >> $@
-	echo "Version: $(VERSION)" >> $@
-	echo "Libs: -l:libdrm.lib.so" >> $@
-	echo 'Cflags: -I$${includedir} -I$${includedir}/libdrm' >> $@
+PKGCONFIG_CFLAGS := '-I$${includedir} -I$${includedir}/libdrm'
 
+include $(GENODE_DIR)/repos/libports/recipes/api/pkgconfig.inc
