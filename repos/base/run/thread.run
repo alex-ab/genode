@@ -13,6 +13,14 @@ proc pause_resume_supported { } {
 	return true
 }
 
+proc fault_resume_supported { } {
+	if {[have_spec pistachio]} { return false }
+	if {[have_spec linux]}     { return false }
+	if {[have_spec fiasco]}    { return false }
+	if {[have_spec okl4]}      { return false }
+	return true
+}
+
 install_config {
 config | prio_levels: 2
 + parent-provides
@@ -24,7 +32,8 @@ config | prio_levels: 2
 + default-route | + any-service | + parent
 
 + start test-thread | caps: 2000 | ram: 10M
-  + config | pause_resume: } [pause_resume_supported] {
+  + config | pause_resume:  } [pause_resume_supported] {
+             fault_handler: } [fault_resume_supported] {
 -
 }
 
