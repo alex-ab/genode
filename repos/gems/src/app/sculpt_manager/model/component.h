@@ -174,7 +174,11 @@ struct Sculpt::Component : Noncopyable
 
 	void gen_priority(Generator &g) const
 	{
-		g.attribute("priority", (int)priority);
+		char const *value = nullptr;
+		if (priority == Priority::BACKGROUND) value = "bg";
+		if (priority == Priority::MULTIMEDIA) value = "media";
+		if (priority == Priority::DRIVER)     value = "driver";
+		if (value) g.attribute("priority", value);
 	}
 
 	void gen_system_control(Generator &g) const
