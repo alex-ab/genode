@@ -95,10 +95,15 @@ struct Depot_deploy::Priorities
 
 	int from_child_attr(Node const &child) const
 	{
-		Name const name_or_number = child.attribute_value("priority", Name());
-		return _dict.with_element(name_or_number,
-			[&] (Prio const &p) { return p.value; },
-			[&]                 { return _default; });
+		auto const attr = "priority";
+		int result = _default;
+		if (child.has_attribute(attr)) {
+			Name const name = child.attribute_value(attr, Name());
+			_dict.with_element(name,
+				[&] (Prio const &p) { result = p.value; },
+				[&] { warning("attempt to use unknown priority '", name, "'"); });
+		}
+		return result;
 	}
 };
 
