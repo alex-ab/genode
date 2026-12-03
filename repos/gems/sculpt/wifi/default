@@ -1,5 +1,2 @@
-wifi | managed: yes | scan_interval: 5 | rfkill: no | verbose: no
-x network | ssid:
-            protection: NONE
-            passphrase:
+wifi | scan_interval: 10 | update_quality_interval: 30 | verbose: no | log_level: error
 -

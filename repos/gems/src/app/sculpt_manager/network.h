@@ -30,13 +30,13 @@ namespace Sculpt { struct Network; }
 
 struct Sculpt::Network : Noncopyable
 {
-	Env &_env;
+	Vfs &_vfs;
 
 	Allocator &_alloc;
 
 	struct Action : Interface
 	{
-		virtual void network_config_changed() = 0;
+		virtual void network_state_changed() = 0;
 		virtual void wifi_connect_enter() = 0;
 	};
 
@@ -48,22 +48,27 @@ struct Sculpt::Network : Noncopyable
 	Action     &_action;
 	Info const &_info;
 
-	using Wlan_config_policy = Network_widget::Wlan_config_policy;
-
 	Nic_state _nic_state { };
-
-	Access_point::Bssid _selected_ap { };
 
 	Wpa_passphrase wpa_passphrase { };
 
-	Rom_handler<Network> _wlan_accesspoints_rom {
-		_env, "report -> wifi/accesspoints", *this, &Network::_handle_wlan_accesspoints };
+	Access_point::Ssid _current_ssid    { },
+	                   _configured_ssid { }; /* may have been manually edited */
 
-	Rom_handler<Network> _wlan_state_rom {
-		_env, "report -> wifi/state", *this, &Network::_handle_wlan_state };
+	/* GUl state */
+	Ap_selector_widget::State _ap_selector { .unfolded = true, .selected = { } };
 
-	Rom_handler<Network> _network_state_rom {
-		_env, "report -> network/state", *this, &Network::_handle_network_state };
+	Vfs::Handler<Network> _wlan_accesspoints_rom {
+		_vfs, "/report/wifi/accesspoints", *this, &Network::_handle_wlan_accesspoints };
+
+	Vfs::Handler<Network> _wlan_state_rom {
+		_vfs, "/report/wifi/state", *this, &Network::_handle_wlan_state };
+
+	Vfs::Handler<Network> _network_state_rom {
+		_vfs, "/report/network/state", *this, &Network::_handle_network_state };
+
+	Vfs::Handler<Network> _wifi_config {
+		_vfs, "/model/child/wifi", *this, &Network::_handle_wifi_config };
 
 	Access_points _access_points { };
 
@@ -76,87 +81,18 @@ struct Sculpt::Network : Noncopyable
 	void _handle_wlan_accesspoints(Node const &);
 	void _handle_wlan_state(Node const &);
 	void _handle_network_state(Node const &);
+	void _handle_wifi_config(Node const &);
 
-	Wlan_config_policy _wlan_config_policy = Wlan_config_policy::MANAGED;
+	void wifi_select(Access_point::Bssid const &);
+	void wifi_deselect() { _ap_selector.unfolded = true; }
+	void wifi_connect();
+	void wifi_disconnect();
 
-	Managed_config<Network> _wlan_config {
-		_env, _alloc, "config", "child/wifi", *this, &Network::_handle_wlan_config };
+	Access_point::Ssid selected_ssid() const { return _ap_selector.selected; }
 
-	void _handle_wlan_config(Node const &config)
-	{
-		Wlan_config_policy const orig_policy = _wlan_config_policy;
-		_wlan_config_policy = config.has_type("empty") || config.attribute_value("managed", false)
-		                    ? Wlan_config_policy::MANAGED : Wlan_config_policy::MANUAL;
-
-		if (_wlan_config_policy == Wlan_config_policy::MANUAL) {
-			_action.network_config_changed();
-			return;
-		}
-
-		if (orig_policy != _wlan_config_policy) { /* manual -> managed */
-			if (_wifi_connection.connected())
-				wifi_connect(_wifi_connection.bssid);
-			else
-				wifi_disconnect();
-		}
-	}
-
-	void wifi_connect(Access_point::Bssid bssid)
-	{
-		_access_points.for_each([&] (Access_point const &ap) {
-			if (ap.bssid != bssid)
-				return;
-
-			_wifi_connection.ssid  = ap.ssid;
-			_wifi_connection.bssid = ap.bssid;
-			_wifi_connection.state = Wifi_connection::CONNECTING;
-
-			_wlan_config.generate([&] (Generator &g) {
-
-				g.attribute("scan_interval", 10U);
-				g.attribute("update_quality_interval", 30U);
-
-				g.attribute("verbose", false);
-				g.attribute("log_level", "error");
-
-				g.node("network", [&]() {
-					g.attribute("ssid", ap.ssid);
-
-					if (!ap.wpa_protected())
-						return;
-
-					using P = Access_point::Protection;
-					bool const wpa3 = ap.protection == P::WPA3_PSK;
-
-					g.attribute("protection", wpa3 ? "WPA3" : "WPA2");
-					String<128> const psk(wpa_passphrase);
-					g.attribute("passphrase", psk);
-				});
-			});
-		});
-	}
-
-	void wifi_disconnect()
-	{
-		/*
-		 * Reflect state change immediately to the user interface even
-		 * if the wifi driver will take a while to perform the disconnect.
-		 */
-		_wifi_connection = Wifi_connection::disconnected_wifi_connection();
-
-		_wlan_config.generate([&] (Generator &g) {
-
-			g.attribute("scan_interval", 10U);
-			g.attribute("update_quality_interval", 30U);
-
-			g.attribute("verbose", false);
-			g.attribute("log_level", "error");
-		});
-	}
-
-	Network(Env &env, Allocator &alloc, Action &action, Info const &info)
+	Network(Vfs &vfs, Allocator &alloc, Action &action, Info const &info)
 	:
-		_env(env), _alloc(alloc), _action(action), _info(info)
+		_vfs(vfs), _alloc(alloc), _action(action), _info(info)
 	{ }
 };
 

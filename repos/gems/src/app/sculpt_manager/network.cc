@@ -32,9 +32,9 @@ void Sculpt::Network::handle_key_press(Codepoint code)
 	 * clicking the connect button once.
 	 */
 	if (_wifi_connection.state == Wifi_connection::CONNECTING)
-		wifi_connect(_wifi_connection.bssid);
+		wifi_connect();
 
-	_action.network_config_changed();
+	_action.network_state_changed();
 }
 
 
@@ -79,14 +79,47 @@ void Sculpt::Network::_handle_wlan_accesspoints(Node const &accesspoints)
 		}
 	);
 
-	_action.network_config_changed();
+	_action.network_state_changed();
 }
 
 
 void Sculpt::Network::_handle_wlan_state(Node const &state)
 {
+	Wifi_connection const orig = _wifi_connection;
 	_wifi_connection = Wifi_connection::from_node(state);
-	_action.network_config_changed();
+	if (orig == _wifi_connection)
+		return;
+
+	/* reset UI state if /model/child/wifi is manually changed */
+	if (_current_ssid != _configured_ssid) {
+		_current_ssid  = _configured_ssid;
+		_ap_selector = { };
+	}
+
+	switch (_wifi_connection.state) {
+	case Wifi_connection::State::DISCONNECTED:
+		if (_ap_selector.selected.length() <= 1)
+			_ap_selector.unfolded = true;
+		break;
+	case Wifi_connection::State::CONNECTING:
+	case Wifi_connection::State::CONNECTED:
+		_ap_selector.unfolded = false;
+		break;
+	}
+
+	_action.network_state_changed();
+}
+
+
+void Sculpt::Network::_handle_wifi_config(Node const &node)
+{
+	using Ssid = Access_point::Ssid;
+
+	_configured_ssid = node.with_sub_node("network",
+		[&] (Node const &n) { return n.attribute_value("ssid", Ssid()); },
+		[&]                 { return Ssid(); });
+
+	_action.network_state_changed();
 }
 
 
@@ -97,5 +130,68 @@ void Sculpt::Network::_handle_network_state(Node const &state)
 
 	/* if the nic state becomes ready, consider spawning the update subsystem */
 	if (_nic_state.ipv4 != orig.ipv4 || orig.ready() != _nic_state.ready())
-		_action.network_config_changed();
+		_action.network_state_changed();
+}
+
+
+void Sculpt::Network::wifi_select(Access_point::Bssid const &selected)
+{
+	if (selected != _wifi_connection.bssid) {
+		wifi_disconnect();
+		_ap_selector.selected = selected;
+	}
+	_ap_selector.unfolded = false;
+}
+
+
+void Sculpt::Network::wifi_connect()
+{
+	_current_ssid = { };
+	_access_points.for_each([&] (Access_point const &ap) {
+		if (ap.bssid != _ap_selector.selected)
+			return;
+
+		_current_ssid = ap.ssid;
+
+		/*
+		 * The wifi driver reports SSIDs with '|' characters quoted.
+		 * So it is safe to embedd those values in HID.
+		 */
+		_vfs.edit("/model/child/wifi", [&] (Hid_edit &edit) {
+
+			edit.remove(String<200> {"wifi | : network" });
+
+			edit.append(String<200> {"wifi"}, [&] (Generator &g) {
+				g.node("network", [&]() {
+					g.attribute("ssid", ap.ssid);
+
+					if (!ap.wpa_protected())
+						return;
+
+					using P = Access_point::Protection;
+					bool const wpa3 = ap.protection == P::WPA3_PSK;
+
+					g.attribute("protection", wpa3 ? "WPA3" : "WPA2");
+					String<128> const psk(wpa_passphrase);
+					g.attribute("passphrase", psk);
+				});
+			});
+		});
+	});
+
+	if (_current_ssid.length() > 1)
+		_ap_selector.unfolded = false;
+}
+
+
+void Sculpt::Network:: wifi_disconnect()
+{
+	/*
+	 * Reflect state change immediately to the user interface even
+	 * if the wifi driver will take a while to perform the disconnect.
+	 */
+	_wifi_connection = Wifi_connection::disconnected_wifi_connection();
+
+	_vfs.edit("/model/child/wifi", [&] (Hid_edit &edit) {
+		edit.remove(String<200> {"wifi | : network" }); });
 }

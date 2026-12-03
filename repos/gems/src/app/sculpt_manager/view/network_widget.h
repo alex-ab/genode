@@ -25,8 +25,6 @@ namespace Sculpt { struct Network_widget; }
 
 struct Sculpt::Network_widget : Widget<Frame>
 {
-	using Wlan_config_policy = Ap_selector_widget::Wlan_config_policy;
-
 	enum class Target { DISCONNECTED, NIC, WIFI, USB, MOBILE };
 
 	struct Action : Interface, Noncopyable

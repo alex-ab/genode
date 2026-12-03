@@ -226,7 +226,7 @@ struct Sculpt::Main : Input_event_handler,
 	void handle_device_plug_unplug() override
 	{
 		_handle_storage_devices();
-		network_config_changed();
+		network_state_changed();
 		generate_runtime_config();
 	}
 
@@ -400,22 +400,7 @@ struct Sculpt::Main : Input_event_handler,
 	 ** Network **
 	 *************/
 
-	Network _network { _env, _heap, *this, *this };
-
-	Access_point::Bssid _selected_bssid { };
-
-	/**
-	 * Network::Action interface
-	 */
-	void network_config_changed() override
-	{
-		_generate_dialog();
-	}
-
-	/**
-	 * Network::Action interface
-	 */
-	void wifi_connect_enter() override { wifi_connect(_selected_bssid); }
+	Network _network { _vfs, _heap, *this, *this };
 
 	/**
 	 * Network::Info interface
@@ -428,6 +413,21 @@ struct Sculpt::Main : Input_event_handler,
 		 */
 		return false;
 	}
+
+	/**
+	 * Ap_selector_widget::Action
+	 */
+	void wifi_select(Access_point::Bssid const &bssid) override { _network.wifi_select(bssid); }
+
+	/**
+	 * Ap_selector_widget::Action
+	 */
+	void wifi_connect() override { _network.wifi_connect(); }
+
+	/**
+	 * Ap_selector_widget::Action
+	 */
+	void wifi_deselect() override { _network.wifi_deselect(); }
 
 	/**
 	 * Network_widget::Action
@@ -467,22 +467,14 @@ struct Sculpt::Main : Input_event_handler,
 	}
 
 	/**
-	 * Ap_selector_widget::Action
+	 * Network::Action interface
 	 */
-	void wifi_connect(Access_point::Bssid const &bssid) override
-	{
-		_selected_bssid = bssid;
-		_network.wifi_connect(bssid);
-	}
+	void network_state_changed() override { _generate_dialog(); }
 
 	/**
-	 * Ap_selector_widget::Action
+	 * Network::Action interface
 	 */
-	void wifi_disconnect() override
-	{
-		_selected_bssid = { };
-		_network.wifi_disconnect();
-	}
+	void wifi_connect_enter() override { wifi_connect(); }
 
 
 	/************
@@ -849,7 +841,7 @@ struct Sculpt::Main : Input_event_handler,
 	Hosted<Frame, Vbox, Frame, Vbox, Ap_selector_widget>
 		_wifi_widget { Id { "wifi" },
 		               _network._access_points, _network._wifi_connection,
-		               _network._wlan_config_policy, _network.wpa_passphrase };
+		               _network.wpa_passphrase };
 
 	/*
 	 * Software section
@@ -979,8 +971,7 @@ struct Sculpt::Main : Input_event_handler,
 				         _network._nic_state, avail, enabled,
 					[&] (Scope<Frame, Vbox, Frame, Vbox> &s) {
 						if (enabled.wifi)
-							s.widget(_wifi_widget, Ap_selector_widget::Attr {
-								.selected = _selected_bssid });
+							s.widget(_wifi_widget, _network._ap_selector);
 					});
 			});
 
@@ -1192,7 +1183,7 @@ struct Sculpt::Main : Input_event_handler,
 	{
 		return _network_title_bar.selected()
 		    && _runtime_state.present_in_runtime("wifi")
-		    && _wifi_widget.need_keyboard_focus_for_passphrase(_selected_bssid);
+		    && _wifi_widget.need_keyboard_focus_for_passphrase(_network.selected_ssid());
 	}
 
 	/**
@@ -1295,7 +1286,7 @@ struct Sculpt::Main : Input_event_handler,
 		_network_widget.propagate(at, *this,
 			[&] (Clicked_at const &at) {
 				if (_runtime_state.present_in_runtime("wifi"))
-					_wifi_widget.propagate(at, _selected_bssid, *this);
+					_wifi_widget.propagate(at, _network._ap_selector, *this);
 		});
 
 		_software_presets_widget.propagate(at, _presets);

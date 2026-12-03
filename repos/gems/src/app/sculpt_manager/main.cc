@@ -334,7 +334,7 @@ struct Sculpt::Main : Input_event_handler,
 		}
 
 		_handle_storage_devices();
-		network_config_changed();
+		network_state_changed();
 		generate_runtime_config();
 	}
 
@@ -565,10 +565,7 @@ struct Sculpt::Main : Input_event_handler,
 	 ** Network **
 	 *************/
 
-	Network _network { _env, _heap, *this, *this };
-
-	/* accessed by '_keyboard_focus' as well as '_wifi_widget' */
-	Access_point::Bssid _selected_bssid { };
+	Network _network { _vfs, _heap, *this, *this };
 
 	/**
 	 * Network::Info interface
@@ -619,35 +616,32 @@ struct Sculpt::Main : Input_event_handler,
 	/**
 	 * Ap_selector_widget::Action
 	 */
-	void wifi_connect(Access_point::Bssid const &selected) override
-	{
-		_selected_bssid = selected;
-		_network.wifi_connect(_selected_bssid);
-	}
+	void wifi_select(Access_point::Bssid const &bssid) override { _network.wifi_select(bssid); }
 
 	/**
 	 * Ap_selector_widget::Action
 	 */
-	void wifi_disconnect() override
-	{
-		_selected_bssid = { };
-		_network.wifi_disconnect();
-	}
+	void wifi_connect() override { _network.wifi_connect(); }
+
+	/**
+	 * Ap_selector_widget::Action
+	 */
+	void wifi_deselect() override { _network.wifi_deselect(); }
 
 	/**
 	 * Network::Action interface
 	 */
-	void network_config_changed() override
+	void wifi_connect_enter() override { wifi_connect(); }
+
+	/**
+	 * Network::Action interface
+	 */
+	void network_state_changed() override
 	{
 		_graph_view.refresh();
 		_system_dialog.refresh();
 		generate_runtime_config(); /* spawn update if network becomes available */
 	}
-
-	/**
-	 * Network::Action interface
-	 */
-	void wifi_connect_enter() override { wifi_connect(_selected_bssid); }
 
 
 	/************
@@ -1165,7 +1159,7 @@ struct Sculpt::Main : Input_event_handler,
 		_keyboard_focus.update({
 			.wifi_passphrase = _panel_dialog._state.components_tab_selected()
 			                && (_cached_init_config.selected() == "wifi")
-			                && _wifi_widget.need_keyboard_focus_for_passphrase(_selected_bssid)
+			                && _wifi_widget.need_keyboard_focus_for_passphrase(_network.selected_ssid())
 		});
 	}
 
@@ -1430,7 +1424,7 @@ struct Sculpt::Main : Input_event_handler,
 	Hosted<Frame, Ap_selector_widget>
 		_wifi_widget { Id { "wifi" },
 		               _network._access_points, _network._wifi_connection,
-		               _network._wlan_config_policy, _network.wpa_passphrase };
+		               _network.wpa_passphrase };
 
 	Hosted<Frame, Ahci_devices_widget>
 		_ahci_devices_widget { Id { "ahci_devices" },
@@ -1482,8 +1476,7 @@ struct Sculpt::Main : Input_event_handler,
 
 		if (selected == "wifi")
 			s.sub_scope<Frame>([&] (Scope<Frame> &s) {
-				s.widget(_wifi_widget, Ap_selector_widget::Attr {
-					.selected = _selected_bssid }); });
+				s.widget(_wifi_widget, _network._ap_selector); });
 
 		if (selected == "intel_fb" || selected == "vesa_fb" || selected == "boot_fb" )
 			s.widget(_fb_widget, _fb_connectors, _fb_config_model, _hovered_display);
@@ -1515,7 +1508,7 @@ struct Sculpt::Main : Input_event_handler,
 		_ram_fs_widget      .propagate(at, _storage._selected_target, *this);
 		_fb_widget          .propagate(at, _fb_connectors, *this);
 		_network_widget     .propagate(at, *this, [&] (Clicked_at const &) { });
-		_wifi_widget        .propagate(at, _selected_bssid, *this);
+		_wifi_widget        .propagate(at, _network._ap_selector, *this);
 		_ahci_devices_widget.propagate(at, *this);
 		_nvme_devices_widget.propagate(at, *this);
 		_mmc_devices_widget .propagate(at, *this);

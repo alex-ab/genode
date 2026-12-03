@@ -25,7 +25,7 @@ struct Sculpt::Wifi_connection
 
 	State state;
 
-	bool auth_failed;
+	bool auth_failure;
 
 	Access_point::Bssid bssid;
 	Access_point::Ssid  ssid;
@@ -37,38 +37,40 @@ struct Sculpt::Wifi_connection
 	{
 		Wifi_connection result { };
 
-		bool connected   = false;
-		bool connecting  = false;
-		bool auth_failed = false;
+		bool connected    = false;
+		bool connecting   = false;
+		bool auth_failure = false;
 
 		node.with_optional_sub_node("accesspoint", [&] (Node const &ap) {
-			connected   = (ap.attribute_value("state", String<32>()) == "connected");
-			connecting  = (ap.attribute_value("state", String<32>()) == "connecting");
-			auth_failed =  ap.attribute_value("auth_failed", false);
+			connected    = (ap.attribute_value("state", String<32>()) == "connected");
+			connecting   = (ap.attribute_value("state", String<32>()) == "connecting");
+			auth_failure =  ap.attribute_value("auth_failure", false);
 
 			if (!connected && !connecting)
 				result = { .state = DISCONNECTED,
-				           .auth_failed = auth_failed,
-				           .bssid = Access_point::Bssid{},
-				           .ssid  = Access_point::Bssid{} };
+				           .auth_failure = auth_failure,
+				           .bssid = { },
+				           .ssid  = { } };
 
 			else
 				result = { .state = connected ? CONNECTED : CONNECTING,
-				           .auth_failed = false,
+				           .auth_failure = false,
 				           .bssid = ap.attribute_value("bssid", Access_point::Bssid()),
 				           .ssid  = ap.attribute_value("ssid",  Access_point::Ssid()) };
 		});
 		return result;
 	}
 
-	static Wifi_connection disconnected_wifi_connection()
+	bool operator == (Wifi_connection const &other) const
 	{
-		return Wifi_connection { DISCONNECTED, false, Access_point::Bssid{}, Access_point::Ssid{} };
+		return state == other.state && auth_failure == other.auth_failure
+		    && bssid == other.bssid && ssid         == other.ssid;
 	}
 
-	bool connected()    const { return state == CONNECTED;  }
-	bool connecting()   const { return state == CONNECTING; }
-	bool auth_failure() const { return auth_failed;         }
+	static Wifi_connection disconnected_wifi_connection() { return { }; }
+
+	bool connected()  const { return state == CONNECTED;  }
+	bool connecting() const { return state == CONNECTING; }
 };
 
 #endif /* _MODEL__WIFI_CONNECTION_H_ */

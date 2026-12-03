@@ -25,17 +25,15 @@ namespace Sculpt { struct Ap_selector_widget; }
 
 struct Sculpt::Ap_selector_widget : Widget<Vbox>
 {
-	enum class Wlan_config_policy { MANAGED, MANUAL };
-
 	Access_points        const &_access_points;
 	Wifi_connection      const &_wifi_connection;
-	Wlan_config_policy   const &_wlan_config_policy;
 	Blind_wpa_passphrase const &_wpa_passphrase;
 
 	struct Action : Interface
 	{
-		virtual void wifi_connect(Access_point::Bssid const &) = 0;
-		virtual void wifi_disconnect() = 0;
+		virtual void wifi_connect() = 0;
+		virtual void wifi_select(Access_point::Bssid const &) = 0;
+		virtual void wifi_deselect() = 0;
 	};
 
 	/* limit view to highest-quality access points */
@@ -81,60 +79,59 @@ struct Sculpt::Ap_selector_widget : Widget<Vbox>
 		return result;
 	}
 
-	bool _selected_ap_visible(Access_point::Bssid const selected) const
+	bool _ap_visible(Access_point::Bssid const bssid) const
 	{
 		unsigned count = 0;
 		return _for_each_ap([&] (Access_point const &ap) {
-			return (count++ < _max_visible_aps) && (selected == ap.bssid); });
+			return (count++ < _max_visible_aps) && (bssid == ap.bssid); });
 	}
 
-	void _with_selected_ap(Access_point::Bssid const selected, auto const &fn) const
+	void _with_ap(Access_point::Bssid const &bssid, auto const &fn) const
 	{
 		bool done = false;
 		_access_points.for_each([&] (Access_point const &ap) {
-			if (!done && (ap.bssid == selected)) {
+			if (!done && (ap.bssid == bssid)) {
 				fn(ap);
 				done = true; } });
-
-		/*
-		 * If access point is not present in the list, fall back to the information
-		 * given in the 'state' report.
-		 */
-		if (!done)
-			fn(Access_point { _wifi_connection.bssid,
-			                  _wifi_connection.ssid,
-			                  Access_point::UNKNOWN });
 	}
 
 	Ap_selector_widget(Access_points        const &aps,
 	                   Wifi_connection      const &wifi_connection,
-	                   Wlan_config_policy   const &wlan_config_policy,
 	                   Blind_wpa_passphrase const &wpa_passphrase)
 	:
 		_access_points(aps), _wifi_connection(wifi_connection),
-		_wlan_config_policy(wlan_config_policy), _wpa_passphrase(wpa_passphrase)
+		_wpa_passphrase(wpa_passphrase)
 	{ }
 
-	struct Attr { Access_point::Bssid selected; };
+	struct State { bool unfolded; Access_point::Bssid selected; };
 
-	void view(Scope<Vbox> &s, Attr const attr) const
+	void view(Scope<Vbox> &s, State const state) const
 	{
-		if (_wlan_config_policy == Wlan_config_policy::MANUAL)
-			return;
+		Access_point::Bssid focused_bssid { };
 
-		if (_wifi_connection.connecting() || _wifi_connection.connected()) {
+		/*
+		 * Show currently active access point
+		 */
+		if (_wifi_connection.connecting() || _wifi_connection.connected())
+			_with_ap(_wifi_connection.bssid, [&] (Access_point const &ap) {
+				focused_bssid = ap.bssid; });
 
-			Hosted<Vbox, Item> item { Id { attr.selected } };
+		if (state.selected.length() > 1)
+			focused_bssid = state.selected;
 
-			_with_selected_ap(attr.selected, [&] (Access_point const &ap) {
-				s.widget(item, ap, Item::Attr { .selected = true }); });
+		auto view_ap = [&] (Access_point const &ap)
+		{
+			Hosted<Vbox, Item> item { Id { ap.bssid } };
+			s.widget(item, ap, Item::Attr { .selected = (ap.bssid == focused_bssid) });
+		};
 
-			s.sub_scope<Label>(_wifi_connection.connecting()
-			                   ? "connecting" : "associated" );
-			return;
-		}
-
-		bool const selected_ap_visible = _selected_ap_visible(attr.selected);
+		/*
+		 * Ensure showing the focused AP even if currently absent from the
+		 * list. If present, show the focused AP at its regular list position.
+		 */
+		if (!_ap_visible(focused_bssid))
+			_with_ap(focused_bssid, [&] (Access_point const &ap) {
+				view_ap(ap); });
 
 		unsigned count = 0;
 		_access_points.for_each([&] (Access_point const &ap) {
@@ -142,31 +139,25 @@ struct Sculpt::Ap_selector_widget : Widget<Vbox>
 			if (count++ >= _max_visible_aps)
 				return;
 
-			/*
-			 * Whenever the user has selected an access point, hide all others.
-			 * Should the selected AP disappear from the list, show all others.
-			 */
-			bool const selected = (attr.selected == ap.bssid);
-			if (selected_ap_visible && !selected)
+			if (ap.bssid != focused_bssid && !state.unfolded)
 				return;
 
-			Hosted<Vbox, Item> item { Id { ap.bssid } };
-			s.widget(item, ap, Item::Attr { .selected = selected });
+			view_ap(ap);
+		});
 
-			if (!selected)
-				return;
-
-			bool const connected_to_selected_ap =
-				(selected && _wifi_connection.ssid == ap.ssid)
-				&& _wifi_connection.state == Wifi_connection::CONNECTED;
-
-			if (connected_to_selected_ap)
-				return;
+		/*
+		 * Present authentication dialog if needed
+		 */
+		_with_ap(state.selected, [&] (Access_point const &ap) {
 
 			if (!ap.wpa_protected())
 				return;
 
-			s.sub_scope<Label>(_wifi_connection.auth_failure()
+			if (_wifi_connection.ssid == ap.ssid)
+				if (_wifi_connection.connecting() || _wifi_connection.connected())
+					return;
+
+			s.sub_scope<Label>(_wifi_connection.auth_failure
 			                   ? "Enter passphrase (auth failure):"
 			                   : "Enter passphrase:");
 
@@ -186,6 +177,9 @@ struct Sculpt::Ap_selector_widget : Widget<Vbox>
 				s.widget(_connect);
 		});
 
+		if (_wifi_connection.connecting()) s.sub_scope<Label>("connecting");
+		if (_wifi_connection.connected())  s.sub_scope<Label>("associated");
+
 		/*
 		 * Present motivational message until we get the first 'accesspoints'
 		 * report.
@@ -204,18 +198,18 @@ struct Sculpt::Ap_selector_widget : Widget<Vbox>
 			return (selected == ap.bssid) && ap.wpa_protected(); });
 	}
 
-	void click(Clicked_at const &at, Access_point::Bssid &selected, Action &action)
+	void click(Clicked_at const &at, State const &state, Action &action)
 	{
 		Id const ap_id = at.matching_id<Vbox, Item>();
 
 		if (ap_id.valid()) {
 
-			if (ap_id.value == selected) {
-				action.wifi_disconnect();
+			if (!state.unfolded) {
+				action.wifi_deselect();
 
 			} else {
 
-				selected = ap_id;
+				action.wifi_select(ap_id);
 
 				auto selected_ap_unprotected = [&] {
 					return _for_each_ap([&] (Access_point const &ap) {
@@ -223,11 +217,11 @@ struct Sculpt::Ap_selector_widget : Widget<Vbox>
 
 				/* immediately connect to unprotected access point when selected */
 				if (selected_ap_unprotected())
-					action.wifi_connect(ap_id);
+					action.wifi_connect();
 			}
 		}
 
-		_connect.propagate(at, [&] { action.wifi_connect(selected); });
+		_connect.propagate(at, [&] { action.wifi_connect(); });
 	}
 };
 
