@@ -70,8 +70,7 @@ void Vcpu::run()
 	 * On first start, initialize the vCPU
 	 */
 	if (_vcpu_context.init_state == Board::Vcpu_context::Init_state::CREATED) {
-		_vcpu_context.initialize(_cpu(),
-		    reinterpret_cast<addr_t>(_id.table));
+		_vcpu_context.initialize(reinterpret_cast<addr_t>(_id.table));
 		_vcpu_context.tsc_aux_guest = _cpu().id().value;
 		_vcpu_context.init_state  = Board::Vcpu_context::Init_state::STARTED;
 	}
@@ -242,7 +241,7 @@ void Vcpu::exception(Cpu_state &state)
 
 
 Board::Virt_interface&
-Board::Vcpu_context::detect_virtualization(Vcpu_state &state, Id &id)
+Board::Vcpu_context::detect_virtualization(Cpu &cpu, Vcpu_state &state, Id &id)
 {
 	/*
 	 * we can safely strip id result to one byte,
@@ -260,31 +259,19 @@ Board::Vcpu_context::detect_virtualization(Vcpu_state &state, Id &id)
 		vmid = 255;
 	});
 
-	struct Virt_support
-	{
-		bool svm { false };
-		bool vmx { false };
-
-		Virt_support()
-		{
-			Core::Platform::apply_with_boot_info([&](auto const &boot_info) {
-				svm = boot_info.plat_info.has_svm;
-				vmx = boot_info.plat_info.has_vmx;
-			});
-		}
-	};
-
-	static Virt_support const vsupport {};
-
-	if (vsupport.svm)
-		return *Genode::construct_at<Vmcb>((void*)state.vmc_addr(),
-		                                   state, vmid);
-	if (vsupport.vmx)
-		return *Genode::construct_at<Vmcs>((void*)state.vmc_addr(), state);
-
-	Genode::error( "No virtualization support detected.");
-	static Virt_interface dummy(state);
-	return dummy;
+	return cpu.with_vt_support(
+		[&] (auto &host) -> Virt_interface& {
+			return *construct_at<Vmcs>((void*)state.vmc_addr(), host, state);
+		},
+		[&] (auto &host) -> Virt_interface& {
+			return *construct_at<Vmcb>((void*)state.vmc_addr(), host, state,
+			                           vmid);
+		},
+		[&] () -> Virt_interface& {
+			error( "No virtualization support detected.");
+			static Virt_interface dummy(state);
+			return dummy;
+		});
 }
 
 
@@ -292,7 +279,7 @@ Board::Vcpu_context::Vcpu_context(Id id, Board::Vcpu_state &state, Cpu &cpu)
 :
 	cpu(cpu),
 	regs(true, cpu),
-	virt(detect_virtualization(state, id))
+	virt(detect_virtualization(cpu, state, id))
 {
 	cpu._vcpu_context_list.insert(&cpu_list_element);
 	regs->trapno = TRAP_VMEXIT;
@@ -372,7 +359,7 @@ void Board::Vcpu_context::store(Genode::Vcpu_state &state)
 }
 
 
-void Board::Vcpu_context::initialize(Board::Cpu &cpu, addr_t table_phys_addr)
+void Board::Vcpu_context::initialize(addr_t table_phys_addr)
 {
-	virt.initialize(cpu, table_phys_addr);
+	virt.initialize(table_phys_addr);
 }

@@ -32,6 +32,8 @@ struct Board::Cpu : Arm_v7_cpu
 	                                               size_t const size);
 
 	static Id executing_id() { return { Mpidr::Aff_0::get(Mpidr::read()) }; }
+
+	using Arm_v7_cpu::Arm_v7_cpu;
 };
 
 #endif /* _CORE__SPEC__CORTEX_A9__CPU_H_ */

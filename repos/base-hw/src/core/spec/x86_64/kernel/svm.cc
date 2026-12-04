@@ -74,41 +74,19 @@ Vmcb_buf::Vmcb_buf(addr_t vmcb_page_addr, uint32_t id)
 }
 
 
-Vmcb::Vmcb(Board::Vcpu_state &state, uint32_t id)
+Vmcb::Vmcb(Board::Svm_host_cpu_state &host_state, Board::Vcpu_state &state,
+           uint32_t id)
 :
 	Board::Virt_interface(state),
+	_hstate(host_state),
 	v(state.vmc_addr() + PAGE_SIZE, id)
-{ }
-
-
-Vmcb_buf &Vmcb::host_vmcb(size_t cpu_id)
 {
-	static uint8_t host_vmcb_pages[PAGE_SIZE * NR_OF_CPUS];
-	static Constructible<Vmcb_buf> host_vmcb[NR_OF_CPUS];
-
-	if (!host_vmcb[cpu_id].constructed())
-		host_vmcb[cpu_id].construct((addr_t)host_vmcb_pages + PAGE_SIZE * cpu_id,
-		                            ASID_HOST);
-
-	return *host_vmcb[cpu_id];
+	static_assert(sizeof(Vmcb) <= Genode::PAGE_SIZE);
 }
 
 
-void Vmcb::initialize(Board::Cpu &c, addr_t page_table_phys_addr)
+void Vmcb::initialize(addr_t page_table_phys_addr)
 {
-	using Cpu = Hw::X86_64_cpu;
-
-	Kernel::Cpu &cpu = static_cast<Kernel::Cpu&>(c);
-
-	Cpu::Ia32_efer::access_t ia32_efer_msr = Cpu::Ia32_efer::read();
-	Cpu::Ia32_efer::Svme::set(ia32_efer_msr, 1);
-	Cpu::Ia32_efer::write(ia32_efer_msr);
-
-	root_vmcb_phys =
-	    Core::Platform::core_phys_addr(host_vmcb(cpu.id().value).base());
-	asm volatile ("vmsave" : : "a" (root_vmcb_phys) : "memory");
-	Cpu::Amd_vm_hsavepa::write((Cpu::Amd_vm_hsavepa::access_t) root_vmcb_phys);
-
 	/*
 	 * enable nested paging
 	 */
@@ -495,9 +473,38 @@ void Vmcb::switch_world(Cpu_state &state, addr_t stack_start)
 	    :
 	    : [regs]         "r" (&state.r8),
 	      [guest_state]  "r" (vcpu_state.vmc_phys_addr() + PAGE_SIZE),
-	      [host_state]   "r" (root_vmcb_phys),
+	      [host_state]   "r" (_hstate.vmcb_phys()),
 	      [stack]        "r" (stack_start),
 	      [stack_offset] "i" (Hw::Mm::KERNEL_STACK_ERRCODE_OFFSET),
 	      [trap_vmexit]  "i"(TRAP_VMEXIT)
 	    : "rax", "memory");
+}
+
+
+void Board::Svm_host_cpu_state::init_cpu()
+{
+	using Cpu = Hw::X86_64_cpu;
+
+	Cpu::Ia32_efer::access_t ia32_efer_msr = Cpu::Ia32_efer::read();
+	Cpu::Ia32_efer::Svme::set(ia32_efer_msr, 1);
+	Cpu::Ia32_efer::write(ia32_efer_msr);
+
+	asm volatile ("vmsave" : : "a" (vmcb_phys()) : "memory");
+	Cpu::Amd_vm_hsavepa::write((Cpu::Amd_vm_hsavepa::access_t)vmcb_phys());
+}
+
+
+Board::Svm_host_cpu_state::Svm_host_cpu_state(Kernel::Pd &core_pd)
+{
+	/*
+	 * Lookup physical address of this object in core's page-table,
+	 * it is needed to determine VMCB host address.
+	 */
+	core_pd.with_table([&] (auto &table, auto &translator) {
+		table.lookup((addr_t)this, _this_phys_addr, translator).with_result(
+			[&] (Genode::Ok) { },
+			[&] (auto) {
+				Genode::error("Cannot find host cpu object in page-table!");
+		});
+	});
 }

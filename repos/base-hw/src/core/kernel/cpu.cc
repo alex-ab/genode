@@ -171,6 +171,7 @@ addr_t Cpu::stack_start()
 
 Cpu::Cpu(Cpu_pool &cpu_pool, Pd &core_pd)
 :
+	Board::Cpu(core_pd),
 	_pool      { cpu_pool },
 	_pic       { cpu_pool._global_irq_ctrl, *this },
 	_timer     { *this },

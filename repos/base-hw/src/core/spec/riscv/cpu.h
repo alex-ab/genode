@@ -111,7 +111,7 @@ class Board::Cpu : public Hw::Riscv_cpu
 		Kernel::Sys_reg_access_result user_msr_write(addr_t const, addr_t) {
 			return Kernel::Sys_reg_access_result::FAILED; }
 
-		Cpu();
+		Cpu(Kernel::Pd&);
 
 		bool rear(Cpu &other) const;
 

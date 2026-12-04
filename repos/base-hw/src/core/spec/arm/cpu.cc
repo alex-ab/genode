@@ -231,4 +231,4 @@ void Arm_cpu::print(Output &output) const
 }
 
 
-Arm_cpu::Arm_cpu() : _id(Cpu::executing_id()) {}
+Arm_cpu::Arm_cpu(Kernel::Pd&) : _id(Cpu::executing_id()) {}

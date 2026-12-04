@@ -774,8 +774,6 @@ struct Hw::X86_64_cpu
 		struct Avx_512 : Bitfield<5, 3> { };
 	};
 
-	Suspend_type suspend;
-
 	/*
 	 * Provide serialized access to the Timestamp Counter
 	 *

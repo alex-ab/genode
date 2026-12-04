@@ -439,7 +439,7 @@ void Cpu::save_before_suspend()
 }
 
 
-Cpu::Cpu()
+Cpu::Cpu(Kernel::Pd &core_pd)
 :
 	_id(Cpu::executing_id())
 {
@@ -483,6 +483,26 @@ Cpu::Cpu()
 			break;
 	}
 
+	/*
+	 * Retrieve virtualization facilities already determined by bootstrap
+	 */
+	Core::Platform::apply_with_boot_info([&](auto const &boot_info) {
+		if (boot_info.plat_info.has_svm) {
+			_vt_support = Vt_support::SVM;
+			construct_at<Svm_host_cpu_state>(&_vt_host_buf, core_pd);
+			return;
+		}
+
+		if (boot_info.plat_info.has_vmx) {
+			_vt_support = Vt_support::VMX;
+			construct_at<Vmx_host_cpu_state>(&_vt_host_buf, core_pd, *this);
+			return;
+		}
+	});
+
+	/*
+	 * The remaining part depends on XSAVE extension support
+	 */
 	if (!cpuid_1.xsave() || !cpuid_d_0.valid())
 		return;
 

@@ -17,6 +17,7 @@
 #include <session/session.h>
 
 #include <cpu/vcpu_state.h>
+#include <spec/x86_64/cpu.h>
 #include <spec/x86_64/svm.h>
 #include <spec/x86_64/vmx.h>
 #include <phys_allocated.h>
@@ -103,7 +104,7 @@ struct Board::Vcpu_context
 		virt.release();
 	}
 
-	void initialize(Board::Cpu &cpu, addr_t table_phys_addr);
+	void initialize(addr_t table_phys_addr);
 	void load(Genode::Vcpu_state &state);
 	void store(Genode::Vcpu_state &state);
 
@@ -118,7 +119,7 @@ struct Board::Vcpu_context
 
 	Init_state init_state { Init_state::CREATED };
 
-	static Virt_interface &detect_virtualization(Vcpu_state &, Id&);
+	static Virt_interface &detect_virtualization(Cpu &, Vcpu_state &, Id&);
 };
 
 #endif /* _CORE__SPEC__PC__VIRTUALIZATION__BOARD_H_ */

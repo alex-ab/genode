@@ -32,6 +32,8 @@
 #include <hw/spec/x86_64/page_table.h>
 #include <hw/spec/x86_64/cpu.h>
 #include <kernel/core_interface.h>
+#include <spec/x86_64/svm.h>
+#include <spec/x86_64/vmx.h>
 
 namespace Kernel { struct Thread_fault; }
 
@@ -51,6 +53,20 @@ class Board::Cpu : public Hw::X86_64_cpu
 	protected:
 
 		friend class Vcpu_context;
+
+		static constexpr size_t VT_BUF_SIZE =
+			max(sizeof(Vmx_host_cpu_state), sizeof(Svm_host_cpu_state));
+
+		/*
+		 * Page-aligned, protocol-independent host buffer
+		 * needs to be at the very beginning of the cpu object to
+		 * ensure alignment
+		 */
+		uint8_t _vt_host_buf[VT_BUF_SIZE] = { 0 };
+
+		enum class Vt_support {
+			VMX, SVM, NONE
+		} _vt_support { Vt_support::NONE };
 
 		List<List_element<Vcpu_context>> _vcpu_context_list { };
 
@@ -120,6 +136,8 @@ class Board::Cpu : public Hw::X86_64_cpu
 
 		uint64_t tsc { 0 };
 
+		Hw::Suspend_type suspend { };
+
 		struct alignas(64) Fpu_context
 		{
 			static constexpr size_t SIZE =
@@ -188,7 +206,7 @@ class Board::Cpu : public Hw::X86_64_cpu
 			Mmu_context(addr_t page_table_base, addr_t id);
 		};
 
-		Cpu();
+		Cpu(Kernel::Pd &core_pd);
 
 		/**
 		 * Return kernel name of the executing CPU
@@ -212,14 +230,26 @@ class Board::Cpu : public Hw::X86_64_cpu
 		Kernel::Sys_reg_access_result user_msr_read(addr_t const, addr_t &);
 		Kernel::Sys_reg_access_result user_msr_write(addr_t const, addr_t);
 
-		bool has_svm();
-		bool has_vmx();
-
 		bool rear(Cpu const &other) const;
 
 		void print(Output &output) const;
 
 		void save_before_suspend();
+
+		auto with_vt_support(auto const &vmx_fn,
+		                     auto const &svm_fn,
+		                     auto const &none_fn) -> decltype(none_fn())
+		{
+			switch (_vt_support) {
+			case Vt_support::VMX:
+				return vmx_fn(*reinterpret_cast<Vmx_host_cpu_state*>(&_vt_host_buf));
+			case Vt_support::SVM:
+				return svm_fn(*reinterpret_cast<Svm_host_cpu_state*>(&_vt_host_buf));
+			case Vt_support::NONE:
+				;
+			};
+			return none_fn();
+		}
 };
 
 #endif /* _CORE__SPEC__X86_64__CPU_H_ */

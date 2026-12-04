@@ -135,7 +135,7 @@ struct Board::Arm_cpu : public Hw::Arm_cpu
 	Kernel::Sys_reg_access_result user_msr_write(addr_t const, addr_t) {
 		return Kernel::Sys_reg_access_result::FAILED; }
 
-	Arm_cpu();
+	Arm_cpu(Kernel::Pd&);
 
 	bool rear(Arm_cpu &other) const;
 

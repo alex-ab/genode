@@ -195,4 +195,4 @@ void Cpu::print(Output &output) const
 }
 
 
-Cpu::Cpu() : _id(executing_id()) {}
+Cpu::Cpu(Kernel::Pd&) : _id(executing_id()) {}

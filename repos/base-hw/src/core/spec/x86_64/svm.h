@@ -17,11 +17,12 @@
 
 #include <base/internal/page_size.h>
 #include <base/stdint.h>
-#include <cpu.h>
 #include <cpu/vcpu_state.h>
 #include <spec/x86_64/virt_interface.h>
 #include <util/mmio.h>
 #include <util/string.h>
+
+namespace Kernel { class Pd; }
 
 namespace Board
 {
@@ -29,6 +30,7 @@ namespace Board
 
 	struct Vmcb;
 	struct Vmcb_buf;
+	class  Svm_host_cpu_state;
 }
 
 
@@ -168,20 +170,18 @@ struct Board::Vmcb
 :
 	public Board::Virt_interface
 {
-	static constexpr uint32_t ASID_HOST = 0;
+	Svm_host_cpu_state &_hstate;
 
 	Vmcb_buf v;
-	addr_t root_vmcb_phys = { 0 };
 
-	Vmcb(Board::Vcpu_state &state, uint32_t id);
+	Vmcb(Svm_host_cpu_state &cpu, Board::Vcpu_state &state, uint32_t id);
 	static Vmcb_buf &host_vmcb(size_t cpu_id);
 	void enforce_intercepts(uint32_t desired_primary   = 0U,
 	                        uint32_t desired_secondary = 0U);
-	void initialize(Board::Cpu &cpu,
-	                addr_t page_table_phys_addr) override;
+	void initialize(addr_t page_table_phys_addr) override;
 	void load(Genode::Vcpu_state &state) override;
 	void store(Genode::Vcpu_state &state) override;
-	void switch_world(Cpu_state &, addr_t) override;
+	void switch_world(Genode::Cpu_state &, addr_t) override;
 	uint64_t handle_vm_exit() override;
 
 	Virt_type virt_type() override
@@ -190,6 +190,26 @@ struct Board::Vmcb
 	}
 };
 
-static_assert(sizeof(Board::Vmcb) <= Genode::PAGE_SIZE);
+
+class Board::Svm_host_cpu_state
+{
+	private:
+
+		uint8_t _vmcb_data[PAGE_SIZE];
+
+		static constexpr uint32_t ASID_HOST = 0;
+
+		Vmcb_buf _v { (addr_t)&_vmcb_data, ASID_HOST };;
+
+		addr_t _this_phys_addr { 0 };
+
+	public:
+
+		Svm_host_cpu_state(Kernel::Pd &core_pd);
+
+		void init_cpu();
+
+		addr_t vmcb_phys() const { return _this_phys_addr; }
+};
 
 #endif /* _INCLUDE__SPEC__PC__SVM_H_ */

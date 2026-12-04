@@ -87,6 +87,8 @@ struct Board::Arm_v7_cpu : Arm_cpu
 
 	static inline size_t cache_line_size() {
 		return min(data_cache_line_size(), instruction_cache_line_size()); }
+
+	using Arm_cpu::Arm_cpu;
 };
 
 #endif /* _CORE__SPEC__ARM_V7__CPU_SUPPORT_H_ */

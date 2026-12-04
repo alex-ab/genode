@@ -39,18 +39,22 @@ void Kernel::Cpu::_arch_init()
 	/* Initialize TSC AUX with individual value per cpu */
 	Cpu::Ia32_tsc_aux::write((Cpu::Ia32_tsc_aux::access_t)_id.value);
 
-	if (xstate_support == Xstate_support::LEGACY)
-		return;
+	/* initialize XSAVE cpu extensions */
+	if (xstate_support != Xstate_support::LEGACY) {
+		Cpu::Cr4::access_t cr4 = Cpu::Cr4::read();
+		Cpu::Cr4::Osxsave::set(cr4, 1);
+		Cpu::Cr4::write(cr4);
 
-	Cpu::Cr4::access_t cr4 = Cpu::Cr4::read();
-	Cpu::Cr4::Osxsave::set(cr4, 1);
-	Cpu::Cr4::write(cr4);
+		/* we don't make use of the extended supervisor state save/restore */
+		if (xstate_support == Xstate_support::XSAVES)
+			Cpu::Ia32_xss::write(0);
 
-	/* we don't make use of the extended supervisor state save/restore */
-	if (xstate_support == Xstate_support::XSAVES)
-		Cpu::Ia32_xss::write(0);
+		Cpu::Xcr0::write(xcr0);
+	}
 
-	Cpu::Xcr0::write(xcr0);
+	with_vt_support([&] (auto &host) { host.init_cpu(); }, /* vmx */
+	                [&] (auto &host) { host.init_cpu(); }, /* svm */
+	                [] {} /* none */);
 }
 
 

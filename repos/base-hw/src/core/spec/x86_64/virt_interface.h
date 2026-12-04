@@ -33,7 +33,7 @@ struct Board::Virt_interface
 {
 	Vcpu_state &vcpu_state;
 
-	virtual void initialize(Board::Cpu &, addr_t) {};
+	virtual void initialize(addr_t) {};
 	virtual void load(Genode::Vcpu_state &) {};
 	virtual void store(Genode::Vcpu_state &) {};
 	virtual void switch_world(Genode::Cpu_state &, addr_t) {};
