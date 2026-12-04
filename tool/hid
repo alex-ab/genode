@@ -1185,8 +1185,9 @@ proc check_against_hsd_hid { hid hsd_hid } {
 			set pattern ""
 			foreach quoted [hid_children $child] {
 				if {[hid_type $quoted] == ":"} {
-					set pattern [hid_quoted $quoted] } }
-			set hsd_meta(type,$name) $pattern
+					lappend pattern [hid_quoted $quoted] } }
+
+			set hsd_meta(type,$name) [join $pattern "|"]
 		}
 
 		if {$type == "category"} {
