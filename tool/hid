@@ -945,7 +945,7 @@ proc check_against_hsd_rec { hid hsd_var hsd_meta_var } {
 			set type $hsd(attr,type,$tag)
 			if {[info exists hsd_meta(type,$type)]} {
 				set pattern [string_trim $hsd_meta(type,$type)]
-				if {![regexp "^$pattern\$" $value]} {
+				if {![regexp "^($pattern)\$" $value]} {
 					check_failed "malformed '$tag' attribute value '$value' at line $line,\n\
 					              requires '$type' value ($pattern)" }
 			}
