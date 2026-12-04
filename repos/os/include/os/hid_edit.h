@@ -119,6 +119,7 @@ class Genode::Hid_edit : Noncopyable
 				return;
 
 			hid_query = { hid_query, "\n-" };
+			bool top_level_match = false;
 
 			_with_src_dst([&] (Const_byte_range_ptr const &src, Byte_range_ptr const &dst) {
 
@@ -127,16 +128,14 @@ class Genode::Hid_edit : Noncopyable
 					Node query { hid_query };
 					Node from  { src };
 
-					/* top-level type of query must match */
-					if (query.type() != from.type())
-						return;
-
-					_content = Generator::generate(dst, from.type(), [&] (Generator &g) {
-						_filter_rec(query, from, g, fn); });
+					top_level_match = (query.type() == from.type());
+					if (top_level_match)
+						_content = Generator::generate(dst, from.type(),
+							[&] (Generator &g) { _filter_rec(query, from, g, fn); });
 				});
 			});
 
-			if (_content.ok())
+			if (top_level_match && _content.ok())
 				_swap();
 		}
 
