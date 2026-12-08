@@ -1,0 +1,60 @@
+option
+
++ child http_server | pkg: lighttpd | version: 1
+  + config
+  | + libc | stdin:  /dev/null | stdout: /dev/log    | stderr: /dev/log
+  |        | rtc:    /dev/rtc  | rng:    /dev/random | socket: /socket
+  | + vfs
+  |   + dir dev
+  |     + device | + log
+  |     + device | + null
+  |     + device entropy | + jitterentropy
+  |     + device random  | + xoroshiro | seed_path: /dev/entropy
+  |     + inline rtc | : 2024-03-05 00:01
+  |   + dir socket | + lwip | dhcp: yes
+  |   + inline lighttpd.conf
+  |     :
+  |     : server.port            = 80
+  |     : server.document-root   = "/webroot"
+  |     : server.event-handler   = "select"
+  |     : server.network-backend = "write"
+  |     : server.upload-dirs     = ( "/tmp" )
+  |     : mimetype.assign        = ( ""   => "text/plain" )
+  |     : dir-listing.activate = "enable"
+  |     :
+  |   + dir webroot | + fs | label: webroot -> /
+  |   + dir tmp     | + ram
+  |
+  | + arg lighttpd
+  | + arg -f | : /lighttpd.conf
+  | + arg -D
+  |
+  + connect
+    + nic
+    | + child network | label: http
+    |   .
+    |   . The label 'http' assigns the session to the 'http' domain
+    |   . as declared at /model/child/network. This domain receives
+    |   . inbound TCP connections forwarded from port 80.
+    |   .
+    + fs webroot
+      .
+      . Select the file system to expose as the root of the web server.
+      .
+      + child recall_fs
+        .
+        . Private directory 'http_server/' within the recall fs
+        .
+      x child ram_fs
+        .
+        . Temporary in-memory file system
+        .
+      x child report
+        .
+        . Sculpt's in-memory report file system
+        .
+      x child default_fs_rw | prepend_resource: /path/to/sub/directory
+        .
+        . Sub directory within the default Sculpt partition
+        .
+-
