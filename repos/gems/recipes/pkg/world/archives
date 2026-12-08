@@ -25,6 +25,7 @@ _/pkg/themed_wm
 _/pkg/trace_logger
 _/pkg/nano3d
 _/pkg/usb_webcam
+_/pkg/waveform_player
 _/pkg/window_layouter
 _/pkg/wm
 _/pkg/video_bridge
