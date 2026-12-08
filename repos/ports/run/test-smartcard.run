@@ -15,11 +15,11 @@ assert {![have_spec linux]}
 proc smartcard_vendor_id {}  { return "0x04e6" }
 proc smartcard_product_id {} { return "0x5116" }
 
-#
-# Build
-#
-
 create_boot_directory
+
+#
+# Preparatory steps for ccid, pcsc-lite, and test-smartcard can be found in openssl3.run.
+#
 import_from_depot [depot_user]/src/[base_src] \
                   [depot_user]/pkg/test_usb_host-[board] \
                   [depot_user]/src/report_rom \
@@ -33,7 +33,9 @@ import_from_depot [depot_user]/src/[base_src] \
                   [depot_user]/src/vfs_libusb \
                   [depot_user]/src/vfs_jitterentropy \
                   [depot_user]/src/vfs_xoroshiro \
-                  [depot_user]/pkg/test-smartcard/2026-09-17
+                  [depot_user]/src/ccid \
+                  [depot_user]/src/pcsc-lite \
+                  [depot_user]/src/test-smartcard
 
 install_config {
 config

@@ -4,6 +4,14 @@ assert {[have_spec nova] || [have_spec hw]}
 
 create_boot_directory
 
+#
+# The genode-world openssl3 goa project must be built before running this
+# script. Also, the src/openssl3 recipe hash file must be created like follows
+# from the genode-world repository.
+#
+# goa inventory query --archive-version --hash src/openssl3 |\
+#   tr '\n' ' ' > <genode>/repos/ports/recipes/src/openssl3/hash
+#
 import_from_depot [depot_user]/src/[base_src] \
                   [depot_user]/pkg/[drivers_nic_pkg] \
                   [depot_user]/src/fs_rom \
@@ -18,7 +26,7 @@ import_from_depot [depot_user]/src/[base_src] \
                   [depot_user]/src/vfs_xoroshiro \
                   [depot_user]/src/vfs_lxip \
                   [depot_user]/src/vfs_pipe \
-                  [depot_user]/src/openssl3/3.5.7-2026-10-13
+                  [depot_user]/src/openssl3
 
 #
 # Generate config

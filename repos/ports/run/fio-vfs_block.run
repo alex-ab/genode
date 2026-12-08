@@ -47,24 +47,25 @@ proc fio_config { name type engine depth blocksize jobs runtime rwmix verify } {
 	return $config
 }
 
-#
-# Build
-#
-append build_components {
-	core init timer lib/ld
-	lib/vfs
-	lib/vfs_import
-	server/vfs_block
-	server/part_block
-	lib/libc
-	app/sequence
-}
-
-build $build_components
-
 create_boot_directory
 
-import_from_depot genodelabs/pkg/fio/3.39-2026-04-22
+#
+# Preparatory steps for fio can be found in openssl3.run.
+#
+import_from_depot [depot_user]/src/[base_src] \
+                  [depot_user]/src/libc \
+                  [depot_user]/src/init \
+                  [depot_user]/src/part_block \
+                  [depot_user]/src/posix \
+                  [depot_user]/src/sequence \
+                  [depot_user]/src/vfs \
+                  [depot_user]/src/vfs_block \
+                  [depot_user]/src/vfs_import \
+                  [depot_user]/src/vfs_jitterentropy \
+                  [depot_user]/src/vfs_pipe \
+                  [depot_user]/src/vfs_xoroshiro \
+                  [depot_user]/src/zlib \
+                  [depot_user]/src/fio
 
 
 #

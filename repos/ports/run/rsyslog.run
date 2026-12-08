@@ -3,6 +3,9 @@ assert {[have_spec nova] || [have_spec hw] || [have_spec linux]}
 
 create_boot_directory
 
+#
+# Preparatory steps for openssl3 and rsyslog can be found in openssl3.run.
+#
 import_from_depot [depot_user]/src/[base_src] \
                   [depot_user]/src/init \
                   [depot_user]/src/libc \
@@ -15,10 +18,10 @@ import_from_depot [depot_user]/src/[base_src] \
                   [depot_user]/src/vfs_pipe \
                   [depot_user]/src/zlib \
                   [depot_user]/pkg/system_rtc-[board] \
-                  [depot_user]/src/libestr/0.1.11-2026-04-22 \
-                  [depot_user]/src/libfastjson/1.2304.0-2026-04-22 \
-                  [depot_user]/src/openssl3/3.5.7-2026-10-13 \
-                  [depot_user]/src/rsyslog/8.2502.0-2026-08-10
+                  [depot_user]/src/libestr \
+                  [depot_user]/src/libfastjson \
+                  [depot_user]/src/openssl3 \
+                  [depot_user]/src/rsyslog
 
 #
 # Generate config

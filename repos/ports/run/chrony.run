@@ -21,6 +21,9 @@ assert {[have_spec nova] || [have_spec hw]}
 
 create_boot_directory
 
+#
+# Preparatory steps for nettle, gnutls, and chrony can be found in openssl3.run.
+#
 import_from_depot [depot_user]/src/[base_src] \
                   [depot_user]/pkg/[drivers_nic_pkg] \
                   [depot_user]/pkg/system_rtc-[board] \
@@ -35,9 +38,9 @@ import_from_depot [depot_user]/src/[base_src] \
                   [depot_user]/src/vfs_xoroshiro \
                   [depot_user]/src/vfs_lxip \
                   [depot_user]/src/vfs_pipe \
-                  [depot_user]/src/nettle/3.7-2026-10-07 \
-                  [depot_user]/src/gnutls/3.6.16-2026-05-22 \
-                  [depot_user]/src/chrony/4.6.1-2026-04-22
+                  [depot_user]/src/nettle \
+                  [depot_user]/src/gnutls \
+                  [depot_user]/src/chrony
 
 #
 # Generate config

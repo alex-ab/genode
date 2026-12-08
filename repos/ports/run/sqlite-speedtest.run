@@ -3,13 +3,17 @@ assert {[have_spec linux]}
 
 create_boot_directory
 
+#
+# Preparatory steps for sqlite3 and sqlite-speedtest can be found in openssl3.run.
+#
 import_from_depot [depot_user]/src/[base_src] \
                   [depot_user]/src/init \
                   [depot_user]/src/libc \
                   [depot_user]/src/posix \
                   [depot_user]/src/vfs \
                   [depot_user]/pkg/system_rtc-[board] \
-                  [depot_user]/pkg/sqlite-speedtest/3.50.4-2026-10-07
+                  [depot_user]/src/sqlite3 \
+                  [depot_user]/src/sqlite-speedtest
 
 #
 # Generate config

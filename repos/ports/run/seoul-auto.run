@@ -44,6 +44,9 @@ if {![file exists bin/$image]} {
 
 create_boot_directory
 
+#
+# Preparatory steps for seoul can be found in openssl3.run.
+#
 import_from_depot [depot_user]/src/[base_src] \
                   [depot_user]/src/event_filter \
                   [depot_user]/src/init \
@@ -66,7 +69,7 @@ import_from_depot [depot_user]/src/[base_src] \
                   [depot_user]/src/pc_nic \
                   [depot_user]/src/nic_router \
                   [depot_user]/src/usb \
-                  [depot_user]/src/seoul/2026-04-22
+                  [depot_user]/src/seoul
 
 proc smp_vcpus { } {
 
