@@ -1,0 +1,45 @@
+option
+
++ child record_rom | pkg: record_rom | priority: driver
+  .
+  . The record-rom component decouples the graphical osci from the audio
+  . recording so the osci can operate at a lower priority or on different CPU.
+  . It periodically records data from the mixer at the specified sample rate
+  . and exports the values as a ROM module in a format understood by the osci.
+  .
+  + provides | + rom recording
+  + config | period_ms: 5 | sample_rate_hz: 44100
+    + record | label: left
+    + record | label: right
+  + connect | + record | + child mixer | identity: osci
+
++ child osci | pkg: rom_osci | priority: media
+  .
+  . The osci plots the values contained in the 'recording' ROM to a GUI
+  . session.
+  .
+  + config | w: 640 | h: 480
+  |
+  |   fps:        20
+  |   v_scale:    0.45
+  |   phase_lock: yes
+  |
+  | + channel | label: left  | color: #ff6633 | v_pos: 0.25
+  | + channel | label: right | color: #6699ff | v_pos: 0.75
+  |
+  + connect
+    + gui           | + child wm
+    + rom recording | + child record_rom
+
++ child waveform_player | pkg: waveform_player | priority: media
+  .
+  . The wavform player generates audio waveforms that are useful for testing
+  . the audio driver and mixer settings.
+  .
+  + config | period_ms: 5
+  |
+  | x play | label: left  | wave: sine   | hz: 500 | sample_rate_hz: 44100
+  | x play | label: right | wave: square | hz: 500 | sample_rate_hz: 44100
+  |
+  + connect | + play | + child mixer
+-
