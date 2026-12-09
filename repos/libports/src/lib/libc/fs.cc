@@ -119,6 +119,20 @@ static void vfs_stat_to_libc_stat_struct(Genode::Vfs::File_system::Stat const &s
 }
 
 
+/**
+ * Return value from 'query_fn' function executed from within the libc monitor
+ */
+static auto query(Libc::Monitor &monitor, auto const &query_fn) -> decltype(query_fn())
+{
+	decltype(query_fn()) result;
+	monitor.monitor([&] {
+		result = query_fn();
+		return Fn::COMPLETE;
+	});
+	return result;
+}
+
+
 static Genode::Vfs::Timestamp timestamp_now(Libc::Fs &fs)
 {
 	Genode::Vfs::Timestamp result { };
@@ -215,13 +229,7 @@ static void with_info(Libc::Fs &fs, Libc::File_descriptor &fd, auto const &fn)
 
 int Libc::Fs::access(char const *path, int amode)
 {
-	bool succeeded = false;
-	_monitor.monitor([&] {
-		if (_vfs.dir_entry_exists(path))
-			succeeded = true;
-		return Fn::COMPLETE;
-	});
-	if (succeeded)
+	if (query(_monitor, [&] { return _vfs.dir_entry_exists(path); }))
 		return 0;
 
 	errno = ENOENT;
@@ -2390,12 +2398,13 @@ int Libc::Fs::enqueue_aiocb(File_descriptor &fd, struct aiocb const &iocb)
 
 bool Libc::Fs::directory_exists(char const *path) const
 {
-	bool result;
-	_monitor.monitor([&] {
-		result = _root_dir.directory_exists(path);
-		return Fn::COMPLETE;
-	});
-	return result;
+	return query(_monitor, [&] { return _root_dir.directory_exists(path); });
+}
+
+
+bool Libc::Fs::file_exists(char const *path) const
+{
+	return query(_monitor, [&] { return _root_dir.file_exists(path); });
 }
 
 

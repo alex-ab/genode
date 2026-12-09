@@ -173,6 +173,7 @@ struct Libc::Fs
 	void with_file_content(char const *path, auto const &fn) const {
 		_with_file_content(path, With_file_content::Fn { fn }); }
 	bool directory_exists(char const *path) const;
+	bool file_exists(char const *path) const;
 
 	/* kernel-specific API without monitor */
 	Open_file_result open_file_from_kernel(Open_file_attr const &);

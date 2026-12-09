@@ -402,6 +402,9 @@ extern "C" int execve(char const *filename,
 
 		Constructible<Libc::Interpreter> interpreter { };
 
+		if (!_fs_ptr->file_exists(resolved_path.string()))
+			return Libc::Errno(EACCES);
+
 		try {
 			interpreter.construct(*_env_ptr, resolved_path.string(), path.string()); }
 		catch (...) {
