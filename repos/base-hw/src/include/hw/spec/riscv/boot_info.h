@@ -14,14 +14,6 @@
 #ifndef _SRC__LIB__HW__SPEC__RISCV__BOOT_INFO_H_
 #define _SRC__LIB__HW__SPEC__RISCV__BOOT_INFO_H_
 
-#include <base/fixed_stdint.h>
-
-namespace Board {
-	struct Boot_info
-	{
-		Genode::uint64_t preboot      { 0 };
-		Genode::uint64_t preboot_size { 0 };
-	};
-}
+namespace Board { struct Boot_info {}; }
 
 #endif /* _SRC__LIB__HW__SPEC__RISCV__BOOT_INFO_H_ */
